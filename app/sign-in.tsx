@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { RESEND_COOLDOWN_MS } from '../src/auth/otpRules';
 import { useSession } from '../src/auth/SessionContext';
 import {
   isValidEmail,
@@ -55,6 +54,7 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const busy = useRef(false);
 
   const isPhone = tab === 0;
   const check = () => (isPhone ? checkPhone(phone) : checkEmail(email));
@@ -71,20 +71,22 @@ export default function SignIn() {
   };
 
   const handleSubmit = async () => {
+    if (busy.current) return;
     const result = check();
     if (result.target === null) {
       setError(result.error);
       return;
     }
     setError(null);
+    busy.current = true;
     setLoading(true);
     try {
       const sent = await authService.sendOtp(result.target);
       let resendAt: number;
       if (sent.ok) {
         resendAt = sent.resendAt;
-      } else if (sent.retryAt - Date.now() <= RESEND_COOLDOWN_MS) {
-        // Only the 30 s cooldown: the code sent moments ago is still valid, so go enter it.
+      } else if (sent.codeValid) {
+        // Rate limited, but the code already sent still works: go enter it.
         resendAt = sent.retryAt;
       } else {
         setError(`Too many tries. Try again at ${formatClock(sent.retryAt)}.`);
@@ -99,6 +101,7 @@ export default function SignIn() {
         },
       });
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   };

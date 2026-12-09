@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +13,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '../src/auth/SessionContext';
-import { formatTarget, type AuthTarget } from '../src/auth/validation';
+import {
+  formatTarget,
+  isValidEmail,
+  isValidIndianMobile,
+  type AuthTarget,
+} from '../src/auth/validation';
 import { ErrorLine } from '../src/components/ErrorLine';
 import { OtpInput } from '../src/components/OtpInput';
 import { PrimaryButton } from '../src/components/PrimaryButton';
@@ -39,9 +44,9 @@ export default function Verify() {
 
   const target = useMemo<AuthTarget | null>(() => {
     const { kind, value } = params;
-    if ((kind === 'phone' || kind === 'email') && typeof value === 'string' && value !== '') {
-      return { kind, value };
-    }
+    if (typeof value !== 'string') return null;
+    if (kind === 'phone' && isValidIndianMobile(value)) return { kind, value };
+    if (kind === 'email' && isValidEmail(value)) return { kind, value };
     return null;
   }, [params.kind, params.value]);
 
@@ -53,6 +58,8 @@ export default function Verify() {
   const [resending, setResending] = useState(false);
   const [resendAt, setResendAt] = useState(() => Number(params.resendAt) || Date.now());
   const [now, setNow] = useState(() => Date.now());
+  // One flag for both actions: a double-tap, or Verify during Resend, returns early.
+  const busy = useRef(false);
 
   const secondsLeft = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
@@ -86,12 +93,14 @@ export default function Verify() {
   };
 
   const handleVerify = async () => {
+    if (busy.current) return;
     if (code.length !== CODE_LENGTH) {
       clearErrors();
       setCodeError(`Enter all ${CODE_LENGTH} digits`);
       return;
     }
     clearErrors();
+    busy.current = true;
     setVerifying(true);
     try {
       const result = await signIn(target, code);
@@ -104,13 +113,16 @@ export default function Verify() {
       setCodeError(failureMessage(result.reason));
     } catch {
       // The code was right but the session could not be stored.
-      setError("Couldn't save your sign-in. Try again.");
+      setError("Couldn't save your sign-in. Resend a new code.");
     } finally {
+      busy.current = false;
       setVerifying(false);
     }
   };
 
   const handleResend = async () => {
+    if (busy.current) return;
+    busy.current = true;
     setResending(true);
     try {
       const sent = await authService.sendOtp(target);
@@ -124,6 +136,7 @@ export default function Verify() {
       setNow(Date.now());
       setResendAt(sent.resendAt);
     } finally {
+      busy.current = false;
       setResending(false);
     }
   };

@@ -54,7 +54,9 @@ describe('auth service', () => {
     expect(await service.sendOtp(phone)).toEqual({
       ok: false,
       reason: 'rate_limited',
+      kind: 'cooldown',
       retryAt: t0 + 30_000,
+      codeValid: true,
     });
   });
 
@@ -76,10 +78,41 @@ describe('auth service', () => {
     expect(await service.sendOtp(phone)).toEqual({
       ok: false,
       reason: 'rate_limited',
+      kind: 'limit',
       retryAt: t0 + 900_000,
+      codeValid: true,
     });
     state.t = t0 + 900_000;
     expect((await service.sendOtp(phone)).ok).toBe(true);
+  });
+
+  it('reports codeValid false when the limited code has expired', async () => {
+    const { state, service } = setup();
+    const t0 = state.t;
+    for (let i = 0; i < 4; i++) {
+      await service.sendOtp(phone);
+      state.t += 30_000;
+    }
+    // Last send was at t0 + 90 s, so it expired at t0 + 390 s; still inside the 15 min window.
+    state.t = t0 + 400_000;
+    expect(await service.sendOtp(phone)).toEqual({
+      ok: false,
+      reason: 'rate_limited',
+      kind: 'limit',
+      retryAt: t0 + 900_000,
+      codeValid: false,
+    });
+  });
+
+  it('refuses to be created in a release build', () => {
+    const g = globalThis as { __DEV__?: boolean };
+    const original = g.__DEV__;
+    g.__DEV__ = false;
+    try {
+      expect(() => createAuthService()).toThrow('Fake auth service must not run in a release build');
+    } finally {
+      g.__DEV__ = original;
+    }
   });
 
   it('treats a code as single use', async () => {

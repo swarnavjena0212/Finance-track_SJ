@@ -49,8 +49,7 @@ export function OtpInput({ value, onChange, length = 6, error }: Props) {
           onChangeText={handleChange}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          // Room for separators in a pasted code; the digits are trimmed to `length` above.
-          maxLength={length * 2}
+          // No maxLength: a paste into full boxes must reach handleChange, which trims to `length`.
           keyboardType="number-pad"
           autoComplete="sms-otp"
           textContentType="oneTimeCode"

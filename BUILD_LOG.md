@@ -32,16 +32,27 @@
 - **Cooldown shown as "Too many tries" (Task 5).** The 30 s resend cooldown was treated as the 3-per-15-min limit. Now a cooldown-only wait goes to the code screen with the countdown; the real limit shows the "Try again at HH:MM" message.
 - **Paste into a full code field** kept the old digits; now a full pasted code replaces them. Non-code errors no longer turn the code boxes red.
 
+### Final review fix wave
+
+- Rate-limited `sendOtp` result now carries `kind: 'cooldown' | 'limit'` and `codeValid`; sign-in goes to the code screen when `codeValid`, otherwise shows "Try again at HH:MM". The time-based guess was removed.
+- In-flight guards (`useRef`) on Get OTP, Verify and Resend; Verify and Resend cannot overlap.
+- OtpInput has no `maxLength`, so `482 913` / `482-913` pasted into full boxes gives `482913`.
+- `createAuthService` throws in a release build (`__DEV__` false).
+- Save-failure copy is now "Couldn't save your sign-in. Resend a new code." (the code is already used up).
+- `/verify` validates its params (`isValidIndianMobile` / `isValidEmail`) and redirects to `/sign-in` otherwise.
+- `.claude/settings.local.json` is git-ignored.
+- Tests: 49 (added cooldown/limit kind, expired `codeValid`, release guard). On-device checks are still not verified (see below).
+
 ### Tests
 
-Final: **5 suites, 47 tests** (validation, OTP rules, auth service, session storage on web, session context). Run `npm test` and `npx tsc --noEmit`. The OtpInput component and the screens have no automated tests; they were checked by reading and by the web preview.
+Final: **5 suites, 49 tests** (validation, OTP rules, auth service, session storage on web, session context). Run `npm test` and `npx tsc --noEmit`. The OtpInput component and the screens have no automated tests; they were checked by reading and by the web preview.
 
 ### Known gaps left on purpose (from reviews)
 
 - Wrong-code guesses are not limited (only sends are).
 - A few missing edge-case tests (empty string, 12 digits not starting 91, per-target limit isolation, exact 15-minute boundary).
 - Email check is loose (`a@b..c` passes).
-- Verify and Resend can run at the same time; no catch around `sendOtp` (a real backend can throw); a fast double-tap could call twice.
+- No catch around `sendOtp` (a real backend can throw).
 - The verify screen has no signed-in guard (web Back button).
 - `accessibilityLiveRegion` only works on Android.
 
