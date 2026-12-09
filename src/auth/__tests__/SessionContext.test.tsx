@@ -45,6 +45,14 @@ describe('session storage', () => {
     expect(await sessionModule.loadSession()).toBeNull();
   });
 
+  it.each(['123', '"x"', '{}', '{"target":1}', '{"target":{"kind":"sms","value":"1"},"signedInAt":1}', '{"target":{"kind":"phone","value":5},"signedInAt":1}', '{"target":{"kind":"phone","value":"1"},"signedInAt":"1"}', 'null'])(
+    'loads wrong-shape value %s as null',
+    async (raw) => {
+      mockStore.set(KEY, raw);
+      expect(await sessionModule.loadSession()).toBeNull();
+    },
+  );
+
   it('clears the session', async () => {
     await sessionModule.saveSession({ target, signedInAt: 1 });
     await sessionModule.clearSession();
@@ -127,6 +135,73 @@ describe('SessionProvider', () => {
     });
     expect(h.ctx.session).toBeNull();
     expect(mockStore.has(KEY)).toBe(false);
+  });
+
+  it('falls back to signed out when storage rejects on load', async () => {
+    (SecureStore.getItemAsync as jest.Mock).mockImplementationOnce(async () => {
+      throw new Error('keystore broken');
+    });
+    const h = await setup({ ok: true });
+    await waitFor(() => expect(h.ctx.isLoading).toBe(false));
+    expect(h.ctx.session).toBeNull();
+  });
+
+  it('a late initial load does not overwrite a fresh signIn', async () => {
+    mockStore.set(KEY, JSON.stringify({ target: { kind: 'email', value: 'old@x.com' }, signedInAt: 1 }));
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    (SecureStore.getItemAsync as jest.Mock).mockImplementationOnce(async (k: string) => {
+      await gate;
+      return mockStore.get(k) ?? null;
+    });
+    const h = await setup({ ok: true });
+    await act(async () => {
+      await h.ctx.signIn(target, '123456');
+    });
+    await act(async () => {
+      release();
+    });
+    await waitFor(() => expect(h.ctx.isLoading).toBe(false));
+    expect(h.ctx.session).toEqual({ target, signedInAt: 555 });
+  });
+
+  it('a late initial load does not resurrect a signed-out session', async () => {
+    mockStore.set(KEY, JSON.stringify({ target, signedInAt: 1 }));
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    (SecureStore.getItemAsync as jest.Mock).mockImplementationOnce(async (k: string) => {
+      const v = mockStore.get(k) ?? null;
+      await gate;
+      return v;
+    });
+    const h = await setup({ ok: true });
+    await act(async () => {
+      await h.ctx.signOut();
+    });
+    await act(async () => {
+      release();
+    });
+    await waitFor(() => expect(h.ctx.isLoading).toBe(false));
+    expect(h.ctx.session).toBeNull();
+  });
+
+  it('signOut clears in-memory session even if storage delete rejects', async () => {
+    const h = await setup({ ok: true });
+    await waitFor(() => expect(h.ctx.isLoading).toBe(false));
+    await act(async () => {
+      await h.ctx.signIn(target, '123456');
+    });
+    (SecureStore.deleteItemAsync as jest.Mock).mockImplementationOnce(async () => {
+      throw new Error('delete failed');
+    });
+    await act(async () => {
+      await expect(h.ctx.signOut()).rejects.toThrow('delete failed');
+    });
+    expect(h.ctx.session).toBeNull();
   });
 
   it('useSession outside a provider throws', async () => {
