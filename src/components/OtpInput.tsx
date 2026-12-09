@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, touchTarget } from '../theme/tokens';
+import { ErrorLine } from './ErrorLine';
 
 type Props = {
   value: string;
@@ -21,7 +21,11 @@ export function OtpInput({ value, onChange, length = 6, error }: Props) {
 
   const handleChange = (text: string) => {
     // Pasted codes may contain spaces or dashes ("482 913"); keep digits only.
-    onChange(text.replace(/\D/g, '').slice(0, length));
+    const digits = text.replace(/\D/g, '');
+    // A full code pasted into filled boxes lands next to the old digits: keep the newest.
+    // A single extra keypress on full boxes is ignored instead (keeps the first digits).
+    const pastedFullCode = digits.length - value.length >= length;
+    onChange(pastedFullCode ? digits.slice(-length) : digits.slice(0, length));
   };
 
   return (
@@ -55,12 +59,7 @@ export function OtpInput({ value, onChange, length = 6, error }: Props) {
           accessibilityLabel={`${length}-digit code`}
         />
       </View>
-      {error ? (
-        <View style={styles.errorRow} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle" size={16} color={colors.error} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      {error ? <ErrorLine message={error} /> : null}
     </View>
   );
 }
@@ -90,6 +89,4 @@ const styles = StyleSheet.create({
     left: 0,
     opacity: 0,
   },
-  errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  errorText: { flex: 1, color: colors.error, fontFamily: fonts.regular, fontSize: 13 },
 });

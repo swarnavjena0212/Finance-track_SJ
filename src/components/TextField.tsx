@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, fonts, radius, spacing, touchTarget } from '../theme/tokens';
+import { ErrorLine } from './ErrorLine';
 
 type Props = {
   label: string;
@@ -50,12 +50,7 @@ export function TextField({
           selectionColor={colors.text}
         />
       </View>
-      {error ? (
-        <View style={styles.errorRow} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle" size={16} color={colors.error} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      {error ? <ErrorLine message={error} /> : null}
     </View>
   );
 }
@@ -89,6 +84,4 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 16,
   },
-  errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  errorText: { flex: 1, color: colors.error, fontFamily: fonts.regular, fontSize: 13 },
 });

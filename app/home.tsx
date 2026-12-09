@@ -26,6 +26,8 @@ export default function Home() {
     } catch {
       // The session is cleared in memory even if storage failed; still leave.
     }
+    // Drop home (and anything under it) so Back can't return here after logging out.
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/sign-in');
   };
 

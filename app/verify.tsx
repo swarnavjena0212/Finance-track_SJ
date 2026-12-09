@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '../src/auth/SessionContext';
 import { formatTarget, type AuthTarget } from '../src/auth/validation';
+import { ErrorLine } from '../src/components/ErrorLine';
 import { OtpInput } from '../src/components/OtpInput';
 import { PrimaryButton } from '../src/components/PrimaryButton';
 import { authService, type VerifyResult } from '../src/services/auth';
@@ -45,6 +46,8 @@ export default function Verify() {
   }, [params.kind, params.value]);
 
   const [code, setCode] = useState('');
+  // Code errors turn the boxes red; other errors (rate limit, save failure) don't.
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -72,25 +75,33 @@ export default function Verify() {
     else router.replace('/sign-in');
   };
 
+  const clearErrors = () => {
+    setCodeError(null);
+    setError(null);
+  };
+
   const handleCodeChange = (digits: string) => {
     setCode(digits);
-    setError(null);
+    clearErrors();
   };
 
   const handleVerify = async () => {
     if (code.length !== CODE_LENGTH) {
-      setError(`Enter all ${CODE_LENGTH} digits`);
+      clearErrors();
+      setCodeError(`Enter all ${CODE_LENGTH} digits`);
       return;
     }
-    setError(null);
+    clearErrors();
     setVerifying(true);
     try {
       const result = await signIn(target, code);
       if (result.ok) {
+        // Clear sign-in/verify so Back can't return to them while signed in.
+        if (router.canDismiss()) router.dismissAll();
         router.replace('/home');
         return;
       }
-      setError(failureMessage(result.reason));
+      setCodeError(failureMessage(result.reason));
     } catch {
       // The code was right but the session could not be stored.
       setError("Couldn't save your sign-in. Try again.");
@@ -104,11 +115,12 @@ export default function Verify() {
     try {
       const sent = await authService.sendOtp(target);
       if (!sent.ok) {
+        clearErrors();
         setError(`Too many tries. Try again at ${formatClock(sent.retryAt)}.`);
         return;
       }
       setCode('');
-      setError(null);
+      clearErrors();
       setNow(Date.now());
       setResendAt(sent.resendAt);
     } finally {
@@ -143,7 +155,9 @@ export default function Verify() {
               <Text style={styles.subtitle}>Sent to {formatTarget(target)}</Text>
             </View>
 
-            <OtpInput value={code} onChange={handleCodeChange} length={CODE_LENGTH} error={error} />
+            <OtpInput value={code} onChange={handleCodeChange} length={CODE_LENGTH} error={codeError} />
+
+            {error ? <ErrorLine message={error} /> : null}
 
             {secondsLeft > 0 ? (
               <Text style={styles.muted}>Resend code in {formatCountdown(secondsLeft)}</Text>

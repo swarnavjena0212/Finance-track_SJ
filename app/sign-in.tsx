@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RESEND_COOLDOWN_MS } from '../src/auth/otpRules';
+import { useSession } from '../src/auth/SessionContext';
 import {
   isValidEmail,
   isValidIndianMobile,
@@ -47,6 +49,7 @@ function checkEmail(raw: string): Check {
 
 export default function SignIn() {
   const router = useRouter();
+  const { session } = useSession();
   const [tab, setTab] = useState(0);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -77,7 +80,13 @@ export default function SignIn() {
     setLoading(true);
     try {
       const sent = await authService.sendOtp(result.target);
-      if (!sent.ok) {
+      let resendAt: number;
+      if (sent.ok) {
+        resendAt = sent.resendAt;
+      } else if (sent.retryAt - Date.now() <= RESEND_COOLDOWN_MS) {
+        // Only the 30 s cooldown: the code sent moments ago is still valid, so go enter it.
+        resendAt = sent.retryAt;
+      } else {
         setError(`Too many tries. Try again at ${formatClock(sent.retryAt)}.`);
         return;
       }
@@ -86,13 +95,16 @@ export default function SignIn() {
         params: {
           kind: result.target.kind,
           value: result.target.value,
-          resendAt: String(sent.resendAt),
+          resendAt: String(resendAt),
         },
       });
     } finally {
       setLoading(false);
     }
   };
+
+  // Guard against a stale stack: a signed-in user never sees this screen.
+  if (session) return <Redirect href="/home" />;
 
   return (
     <SafeAreaView style={styles.safe}>
