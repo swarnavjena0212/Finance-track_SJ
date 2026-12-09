@@ -8,7 +8,7 @@
 
 **How it was built.** Subagent-driven: for each task one builder agent wrote code (test first where it makes sense) and one reviewer agent checked it against the spec. Fixes were made in "fix rounds". Branch: `feat/auth-screens`.
 
-**Decisions made with the owner before building.** Sign-in method (chose phone OR email, both with 6-digit OTP); dark theme; Mobbin was tried for UI references and skipped (paywall); UI/UX Pro Max used for colours and fonts (Caveat rejected, IBM Plex Sans chosen, dark button text for contrast 4.7:1 vs 3.8:1); build mode chosen. Details in `ARCHITECTURE_DECISIONS.md`.
+**Decisions made with the owner before building.** Sign-in method (chose phone OR email, both with 6-digit OTP); dark theme; Mobbin was tried for UI references and skipped (paywall); UI/UX Pro Max used for colours and fonts (Caveat rejected, IBM Plex Sans chosen, dark button text for contrast 4.7:1 vs 3.8:1); build mode: the user was offered "build here inline" (recommended for learning) versus "subagent-driven" (a fresh builder + reviewer per task) and chose subagent-driven. Details in `ARCHITECTURE_DECISIONS.md`.
 
 ### What was built, per task
 

@@ -35,6 +35,7 @@ Honesty rule: an alternative is called **considered** only if it was actually di
 - Phone + OTP only: considered. Matches the PRD, extended by also allowing email.
 - Email + password: considered, rejected. Needs signup, login and forgot-password screens and password storage; against the PRD.
 - OTP plus a password backup: considered, rejected. About double the work.
+- After phone OTP was chosen, the user asked to add email. A second choice was discussed: email with a 6-digit code (chosen: reuses the code screen, no passwords) versus email + password (rejected: extra screens and password rules).
 - Google sign-in (FR-1.2) and a PIN/fingerprint lock (FR-1.3): planned for later, not evaluated against this choice.
 
 **Consequences.**
@@ -79,7 +80,7 @@ Honesty rule: an alternative is called **considered** only if it was actually di
 - Good: phone sessions are encrypted at rest.
 - Cost: on web the session sits in plain text in the browser. Acceptable only because the web preview is a developer tool and the session holds no secret (just a phone/email and a timestamp). It must not be used for real tokens.
 
-**Status.** ✅ implemented and tested (web path under test; native path through mocks). ⚠️ SecureStore on a real phone and "reopen the app, still signed in" not yet verified.
+**Status.** ✅ implemented and tested (web path under test; native path only through a mocked expo-secure-store; real device storage is not exercised in tests). ⚠️ SecureStore on a real phone and "reopen the app, still signed in" not yet verified.
 
 ---
 
@@ -109,7 +110,7 @@ Honesty rule: an alternative is called **considered** only if it was actually di
 
 **Decision.** Add `react-native-web` and `@expo/metro-runtime`, plus a launch config. Run with `npx expo start --web`. Android in Expo Go stays the real target.
 
-**Alternatives.** Only Expo Go on the phone was the other path discussed. Emulators and other preview tools: exist, not evaluated.
+**Alternatives.** Expo Go on the user's Android phone remains the primary test target. The browser preview was added at the user's request, to watch the build side by side. Other preview options (emulators etc.): exist, not evaluated.
 
 **Consequences.**
 - Good: fast visual feedback without a phone.

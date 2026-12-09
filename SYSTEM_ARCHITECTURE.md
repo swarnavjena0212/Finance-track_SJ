@@ -1,6 +1,6 @@
 # System Architecture (Phase 1)
 
-The app is built in layers. Each layer only talks to the one below it. That keeps each piece small and easy to test or replace.
+The app is built in layers. Roughly, each layer calls the ones below it, with shortcuts: screens call `authService.sendOtp` directly, and use the session context for sign-in and sign-out (`signIn`/`signOut`). Keeping the pieces separate keeps each one small and easy to test or replace.
 
 | Layer | Files | Job |
 |---|---|---|
@@ -32,6 +32,7 @@ flowchart TD
   SI --> COMP
   VF --> COMP
   SI --> RULES
+  SI --> CTX
   SI --> AUTH
   VF --> AUTH
   VF --> CTX
@@ -51,7 +52,7 @@ flowchart TD
 5. **sendOtp.** The screen builds an `AuthTarget` (`{kind, value}`) and calls `authService.sendOtp`. The service checks `nextResendAt` (30 s cooldown, 3 resends per 15 min). If allowed it makes a 6-digit code, stores it in memory with the time, logs `[DEV] OTP for ...` and returns `resendAt`.
    - If rate limited and the wait is only the 30 s cooldown, the screen still goes to the code screen (the earlier code is still valid).
    - Otherwise it shows "Too many tries. Try again at HH:MM."
-6. **Verify screen.** `router.push('/verify', { kind, value, resendAt })`. The screen shows 6 boxes and a countdown until Resend is allowed.
+6. **Verify screen.** `router.push({ pathname: '/verify', params: { kind, value, resendAt } })`. The screen shows 6 boxes and a countdown until Resend is allowed.
 7. **signIn.** The user types the code and taps Verify. The screen calls `useSession().signIn(target, code)`.
 8. **verifyOtp.** The context calls `auth.verifyOtp`. Results: `ok`, or `wrong_code`, `expired`, `no_code`. A correct code is used up.
 9. **saveSession.** On success the context builds `{ target, signedInAt }`, bumps its change counter (race protection), calls `saveSession` (JSON into SecureStore or localStorage) and sets the in-memory session.

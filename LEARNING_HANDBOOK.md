@@ -2,7 +2,7 @@
 
 How to read this: one entry per concept, 15 numbered points each. Plain English first, jargon explained when it first appears.
 
-Status marks: ✅ implemented (and tested) / 📘 studied / 🗓️ planned. Anything that works in tests but has not been tried on a phone says so.
+Status marks: ✅ implemented (and tested) / 📘 studied / 🗓️ planned. Anything that works in tests but has not been tried on a phone says so (tests mock the phone's storage, they do not touch a real device).
 
 Alternatives: "considered" means we really discussed it. "Exists, not evaluated" means it is a real option we did not weigh.
 
@@ -104,7 +104,7 @@ Then: "Phase 1: what we are doing / what we are not doing".
 11. **How to test it.** Unit tests run the web path (round trip, nothing stored, corrupt JSON, clear). The phone path needs a device: sign in, fully close the app, reopen, expect Home.
 12. **Security notes.** The web fallback is **unencrypted**: anyone with the browser profile can read it. That is acceptable only because it is a developer preview and the session holds a phone/email and a timestamp, no password or token. When real tokens exist, do not put them in `localStorage`. Encryption on the phone is claimed from how SecureStore works, not yet checked on a device.
 13. **Interview question.** "Why two storage implementations?" **Model answer:** SecureStore gives encrypted storage on the phone but does not exist on web, and I wanted a browser preview. I isolated storage behind three functions and used `localStorage` on web only, documented as unencrypted and dev-only, so the real target keeps its protection.
-14. **Status.** ✅ implemented and tested (web path directly, native path through the context tests). ⚠️ Not yet verified on a phone: SecureStore itself and "reopen the app, still signed in".
+14. **Status.** ✅ implemented and tested (web path directly; the native SecureStore path only through a mocked expo-secure-store in the context tests, so real device storage is not exercised in tests). ⚠️ Not yet verified on a phone: SecureStore itself and "reopen the app, still signed in".
 15. **Further reading.** https://docs.expo.dev/versions/latest/sdk/securestore/ · https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
 
 ---
