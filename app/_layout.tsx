@@ -34,7 +34,11 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
         }}
-      />
+      >
+        <Stack.Screen name="verify" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="home" options={{ animation: 'fade' }} />
+        <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
+      </Stack>
     </SessionProvider>
   );
 }
