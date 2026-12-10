@@ -129,8 +129,8 @@ export default function Verify() {
       if (result.ok) {
         // Stay busy through the pause so taps can't double-submit or double-navigate.
         if (!mounted.current) {
-          // busy stays true on purpose: the screen is gone, nothing left to unlock.
           // Screen is gone (user went Back mid-request): navigate straight away, as before.
+          // busy stays true on purpose; there is nothing left to unlock.
           if (router.canDismiss()) router.dismissAll();
           router.replace('/home');
           return;

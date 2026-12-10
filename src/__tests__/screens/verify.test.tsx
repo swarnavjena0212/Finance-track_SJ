@@ -97,23 +97,6 @@ test('success tick and pause also apply under reduced motion', async () => {
   expect(mockReplace).toHaveBeenCalledTimes(1);
 });
 
-test('under StrictMode a correct code still shows the tick and fires the success haptic once', async () => {
-  mockSignIn.mockResolvedValue({ ok: true });
-  await render(
-    <StrictMode>
-      <Verify />
-    </StrictMode>,
-  );
-  await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
-  await fireEvent.press(screen.getByText('Verify'));
-  expect(screen.getByLabelText('Signed in')).toBeTruthy();
-  expect(haptics.success).toHaveBeenCalledTimes(1);
-  await act(async () => {
-    jest.advanceTimersByTime(300);
-  });
-  expect(mockReplace).toHaveBeenCalledTimes(1);
-});
-
 test('unmounting during the pause cancels the navigation timer', async () => {
   mockSignIn.mockResolvedValue({ ok: true });
   const view = await render(<Verify />);
@@ -175,17 +158,50 @@ test('success arriving after unmount navigates once with no tick timer or succes
   let release: (v: unknown) => void = () => {};
   mockSignIn.mockReturnValue(new Promise((r) => (release = r)));
   const view = await render(<Verify />);
+  try {
+    await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+    // Call the handler directly: fireEvent.press wraps it in an act() that would wait for the
+    // pending signIn and stay open past this test.
+    let node = screen.getByText('Verify') as unknown as {
+      props: { onClick?: (e: unknown) => void };
+      parent: unknown;
+    };
+    while (!node.props.onClick) node = node.parent as typeof node;
+    node.props.onClick({ stopPropagation: () => {}, nativeEvent: {} });
+    await view.unmount();
+    await act(async () => {
+      release({ ok: true });
+    });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/home');
+    expect(haptics.success).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  } finally {
+    // Runs even when an assertion failed: settle the deferred signIn, unmount, drop timers.
+    release({ ok: true });
+    await view.unmount();
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+  }
+});
+
+test('under StrictMode a correct code still shows the tick and fires the success haptic once', async () => {
+  mockSignIn.mockResolvedValue({ ok: true });
+  await render(
+    <StrictMode>
+      <Verify />
+    </StrictMode>,
+  );
   await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
-  // Not awaited: act() would wait for the pending signIn, which only resolves below.
-  const pressed = fireEvent.press(screen.getByText('Verify'));
-  await view.unmount();
-  release({ ok: true });
-  await pressed;
-  expect(mockReplace).toHaveBeenCalledTimes(1);
-  expect(mockReplace).toHaveBeenCalledWith('/home');
-  expect(haptics.success).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('Verify'));
+  expect(screen.getByLabelText('Signed in')).toBeTruthy();
+  expect(haptics.success).toHaveBeenCalledTimes(1);
   await act(async () => {
-    jest.advanceTimersByTime(2000);
+    jest.advanceTimersByTime(300);
   });
   expect(mockReplace).toHaveBeenCalledTimes(1);
 });
