@@ -1,8 +1,13 @@
 import {
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
   useFonts,
-} from '@expo-google-fonts/ibm-plex-sans';
+} from '@expo-google-fonts/inter';
+import {
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -10,7 +15,13 @@ import { SessionProvider } from '../src/auth/SessionContext';
 import { colors } from '../src/theme/tokens';
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium });
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
 
   // Render nothing until the fonts are ready (fall back to system fonts if loading failed).
   if (!fontsLoaded && !fontError) return null;
