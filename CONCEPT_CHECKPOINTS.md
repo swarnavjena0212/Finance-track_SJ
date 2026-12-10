@@ -103,3 +103,41 @@ Try each one from memory first, then check the code and `LEARNING_HANDBOOK.md`. 
 **Exercise.** Write down, as a timeline with timestamps, the exact order of events in the "late load resurrects a signed-out session" scenario. Then look at the test for it and check your timeline matches.
 
 **Scenario.** On the verify screen, a fast user double-taps Verify. Describe what could happen, which minor issue in `BUILD_LOG.md` this relates to, and how you might guard against it.
+
+---
+
+# Phase 2 (warm glass UI), added 2026-12-10
+
+---
+
+## 7. Reanimated (animation on the UI thread)
+
+**Beginner**
+1. What is the difference between the JavaScript thread and the UI thread, and which one do you want a per-frame animation to depend on?
+2. What is a shared value, and how is changing `scale.value` different from calling `setState`?
+3. What does "reduced motion" mean, and which parts of this app still happen when it is on?
+
+**Intermediate**
+4. `Rise` returns plain children on web and under reduced motion. Why does the web case exist, and what does it cost the web preview?
+5. The Jest setup replaces Reanimated with a mock. What can the tests in `primitives.test.tsx` and `controls.test.tsx` prove about the animations, and what can they not?
+
+**Exercise.** In `src/theme/motion.ts` change `stagger` from 60 to 120. Predict which tests (if any) fail before you run `npm test`, run them, and explain the result. Then say where you would have to look to *see* the change, and why the web preview is not that place.
+
+**Scenario.** You add a new screen and wrap its parts in `Rise`. In the web preview the whole screen collapses to the top with everything stacked, but it looks fine in the tests. Where would you look first, what is the cause in this project, and how was it handled for the existing screens?
+
+---
+
+## 8. SVG drawing in React Native
+
+**Beginner**
+1. What does a `viewBox` do?
+2. What makes a radial gradient look like a glow instead of a coloured disc?
+3. Why is the hero illustration hidden from screen readers, and which two props do that?
+
+**Intermediate**
+4. Two `HeroCoin`s on one web page used to share gradient ids. What would the user have seen, and what does `useSvgId` change?
+5. Why does the glow background use `preserveAspectRatio="none"` with a 0 to 100 `viewBox`, and what is the trade-off?
+
+**Exercise.** In `GlowBackground.tsx` move the amber glow to the lower middle of the screen and make it larger. Check it in the web preview at phone size on both the sign-in and home screens (home uses the mirrored variant). Write down what you had to adjust for the mirrored case.
+
+**Scenario.** A teammate says: "Let's make the glow real with a blur effect, it will look nicer." Using ADR-008, write the answer you would give, including what has and has not been tested.

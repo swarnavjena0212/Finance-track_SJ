@@ -16,6 +16,8 @@ Concepts:
 
 Then: "Phase 1: what we are doing / what we are not doing".
 
+Added 2026-12-10 (Phase 2, warm glass UI), at the end of this file: 7. Reanimated (animation on the UI thread), 8. SVG drawing in React Native, a note on design tokens remapped in place, and "Phase 2: what we are doing / what we are not doing".
+
 ---
 
 # 1. Expo and Expo Router
@@ -222,3 +224,170 @@ Then: "Phase 1: what we are doing / what we are not doing".
 - No automated tests for the screens or `OtpInput`.
 - Email validation is loose.
 - Not yet verified on an Android phone: Back button, SMS autofill, paste, reopen-stays-signed-in.
+
+---
+
+# Phase 2 (warm glass UI), 2026-12-10
+
+Entries 7 and 8 explain the two new concepts of this phase. Then a short note on design tokens, and the "what we are doing / not doing" block for this phase. Same status marks as above; ⚠️ means "not yet verified" (nobody has checked it on a real phone, or no test or observation records it).
+
+---
+
+# 7. Reanimated (animation on the UI thread)
+
+1. **What it is.** `react-native-reanimated` is an animation library for React Native. Key words: the **JavaScript thread** runs your React code (state, `onPress` handlers, rendering). The **UI thread** is the one that draws the screen on the phone. A **shared value** is a small box holding a number (`useSharedValue(1)`) that both threads can read; you change it with `.value = ...`. `useAnimatedStyle` turns shared values into a style. An **entering animation** (the `entering` prop) plays when a view first appears. A **spring** is a bouncy, physics-style animation (`withSpring`) instead of a fixed-time slide. **Reduced motion** is a phone setting where the user asks for less movement.
+2. **Why it exists.** If an animation needs the JavaScript thread for every frame, anything else the app is doing (typing, rendering) can make it stutter. Reanimated moves the per-frame work to the UI thread so the JavaScript thread being busy does not freeze the motion. (This is the library's documented design; we did not measure stutter on a phone.)
+3. **How it works internally.** Functions that must run on the UI thread are **worklets**: tiny functions a build step marks so a copy can run there. The callback you give to `useAnimatedStyle` is turned into a worklet automatically. When a shared value changes, the style callback re-runs on the UI thread and the native view is updated, without React re-rendering the component. In Reanimated 4 the worklet machinery is a separate package, `react-native-worklets`, installed next to it. Our project has no `babel.config.js`: Expo's `babel-preset-expo` applies the worklets plugin by itself (Task 1 report).
+4. **Where in this project.** Rules and helpers: `src/theme/motion.ts` (durations, the spring, `useReduceMotion`). Users: `src/components/Rise.tsx` (entrance), `PrimaryButton.tsx` (press spring), `SegmentedTabs.tsx` (tab indicator), `TextField.tsx` (focus glow), `OtpInput.tsx` (digit pop, shake), `SuccessTick.tsx` (tick), `HeroCoin.tsx` (launch pulse). Test setup: `jest.setup.js`.
+5. **Code walkthrough.** A shared value, a style made from it, and a spring, from `src/components/PrimaryButton.tsx`:
+   ```tsx
+     const scale = useSharedValue(1);
+     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+     const pressTo = (value: number) => {
+       scale.value = reduce ? value : withSpring(value, spring);
+     };
+   ```
+   The entrance animation, from `src/components/Rise.tsx`:
+   ```tsx
+       <Animated.View
+         entering={FadeInDown.duration(motion.enter)
+           .delay(delay)
+           .easing(Easing.out(Easing.cubic))
+           .withInitialValues({ transform: [{ translateY: offset }] })}
+       >
+   ```
+   The shared numbers and the reduced-motion switch, from `src/theme/motion.ts`:
+   ```ts
+   export const spring = { damping: 18, stiffness: 220, mass: 1 };
+
+   /** True when the system "reduce motion" setting is on. */
+   export function useReduceMotion(): boolean {
+     return useReducedMotion();
+   }
+   ```
+   `Rise` waits `index * 60` ms, fades in and starts 12 px lower (`withInitialValues`), over 360 ms. Constants are in `motion.ts` (`stagger: 60`, `rise: 12`, `enter: 360`).
+6. **Data flow.** Press a button: `onPressIn` calls `pressTo(0.97)`, which sets `scale.value = withSpring(...)`. Reanimated animates the shared value on the UI thread; `useAnimatedStyle` recomputes the `transform` each frame; the view shrinks, then springs back on `onPressOut`. React does not re-render for each frame. Under reduced motion the value is set directly (no spring).
+7. **Real-world use.** Press feedback, sliding tab indicators, list item entrances, shake-on-error, bottom sheets and gestures are the standard uses.
+8. **Alternatives.** Considered and discussed in the approved design (2026-12-10): React Native's built-in `Animated` (no extra setup, but its animations are driven step by step from the JavaScript thread and can stutter while the app is busy; this is the design's reasoning, not something we measured) and Lottie animation files (dropped: needs designer-made files we do not have). The owner chose Reanimated. Other animation libraries: exist, not evaluated. See ADR-007.
+9. **Trade-offs.** Smooth, flexible, ready-made entering and spring helpers; but one more package (`react-native-worklets` is a required companion), one more concept to learn, and Jest cannot run the real thing (see 11). The web preview needed a workaround (see 10a).
+10. **Common mistakes (real ones here).** (a) Reanimated's web entering animations left every wrapper `position: absolute` and hidden, so the sign-in screen stacked at the top. Fix (ruling R9): `Rise` renders plain children on web (`Platform.OS === 'web'`), the same path as reduced motion. Cost: the web preview shows no entrance stagger. (b) Tests that pass whether or not the code works: the first reduced-motion test for `Rise` passed either way; a reviewer made it discriminate (a test must fail when you break the code, ruling R6). The reduced-motion tests for the tab and field controls are still weak (open minor in `BUILD_LOG.md`). (c) Android ignores `shadow*` styles, so the focus glow and the active code box are also drawn as a "halo" view behind the field. (d) The tab indicator first drew at position 0 and slid from there; fixed with a layout effect that snaps it before the first paint. (e) Importing `useReducedMotion` straight from Reanimated: components must use `useReduceMotion` from `src/theme/motion.ts`, because the Jest mock of Reanimated always answers "false".
+11. **How to test it.** Under Jest Reanimated is replaced by its mock (`jest.setup.js` documents why each stub exists). So tests prove the configuration (delay, duration, which components get an `entering` prop, that `withSpring` is called with the right target, that nothing animates under reduced motion). They do not prove the animation looks smooth. To test a reduced-motion branch, mock our wrapper (`jest.mock('../motion', ...)`), see `src/theme/__tests__/motion.test.tsx`. Real checks: web preview (but entrances are skipped there) and a phone.
+12. **Security notes.** Not a security feature, but it is an accessibility one: honouring the system "reduce motion" setting matters to people for whom movement is uncomfortable. Our rules: no animation may delay input or navigation by more than 300 ms; the one deliberate pause (the success tick before Home, `motion.successPause = 300`) keeps the in-flight guard set so a second tap cannot submit twice; nothing loops forever except the launch coin.
+13. **Interview question.** "Why Reanimated instead of the built-in `Animated`?" **Model answer:** The owner and I compared them: `Animated` is simpler but is driven from the JavaScript thread, so it can stutter when the app is busy; Reanimated runs the per-frame work on the UI thread and has entering animations and springs built in. The cost is an extra package and setup, and I have not yet measured smoothness on a phone, so I would say "chosen for the design reasons, not yet proven on a device".
+14. **Status.** ✅ implemented, with tests that use the Reanimated mock. ✅ Web preview checked by the controller on phone-sized screens (sign-in, code, home; tab indicator slid). ⚠️ Not verified: any animation on a real Android phone or in Expo Go, animation smoothness, the entrance stagger (skipped on web, never seen running anywhere), the digit pop, the shake itself, the success tick pop, the launch pulse, and haptics (web has none).
+15. **Further reading.** https://docs.swmansion.com/react-native-reanimated/ · https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/glossary/ (UI thread, worklet) · https://docs.swmansion.com/react-native-worklets/ · https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion (the same idea on the web)
+
+---
+
+# 8. SVG drawing in React Native (radial gradients, the coin)
+
+1. **What it is.** SVG is a way to describe a picture with shapes and numbers (a circle at x, y with radius r, filled with a gradient) instead of pixels. `react-native-svg` draws SVG inside a React Native screen. A **radial gradient** blends colour outward from a centre point; if the outer colour is the same colour at zero opacity, you get a soft glow.
+2. **Why it exists.** We had no photos or 3D renders (design non-goal), and a real blur is costly and unreliable on Android in Expo Go. A few drawn shapes give a glow and a coin that look the same on Android and in the web preview, at any screen size, with no image files.
+3. **How it works internally.** The `<Svg>` element has a `viewBox` (its own coordinate system, here 0 to 100) that is scaled to fit the element. Inside `<Defs>` we declare gradients with an `id`; a shape uses one with `fill="url(#id)"`. A `<Stop>` is a colour at a position (`offset` 0 to 1). On the web the ids live in the page's single global id space, so two copies of the same component must not share an id.
+4. **Where in this project.** `src/components/GlowBackground.tsx` (two big glows behind a screen), `src/components/HeroCoin.tsx` (the rupee coin, plus glass chips), `src/components/useSvgId.ts` (unique ids). Used by all four screens; see `SYSTEM_ARCHITECTURE.md`.
+5. **Code walkthrough.** The glow: a radial gradient from orange at half opacity to fully transparent, painted onto a big ellipse. From `GlowBackground.tsx`:
+   ```tsx
+             <RadialGradient id={accentId} cx="50%" cy="50%" r="50%">
+               <Stop offset="0" stopColor={colors.accent} stopOpacity={0.5} />
+               <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+             </RadialGradient>
+   ```
+   ```tsx
+           <Ellipse cx={accentX} cy={6} rx={75} ry={34} fill={`url(#${accentId})`} />
+           <Ellipse cx={amberX} cy={92} rx={70} ry={32} fill={`url(#${amberId})`} />
+   ```
+   The coin: a rim circle with a linear gradient, a smaller face circle with a radial gradient, and a `₹` drawn as SVG text. From `HeroCoin.tsx`:
+   ```tsx
+                 <RadialGradient id={fillId} cx="35%" cy="30%" r="80%">
+                   <Stop offset="0" stopColor={colors.accentEnd} />
+                   <Stop offset="1" stopColor={colors.accent} />
+                 </RadialGradient>
+                 <LinearGradient id={rimId} x1="0" y1="0" x2="1" y2="1">
+                   <Stop offset="0" stopColor="#FFD28A" />
+                   <Stop offset="1" stopColor={colors.accent} />
+                 </LinearGradient>
+               </Defs>
+               <Circle cx={50} cy={50} r={48} fill={`url(#${rimId})`} />
+               <Circle cx={50} cy={50} r={41} fill={`url(#${fillId})`} />
+   ```
+   And the id helper that stops two instances clashing, from `useSvgId.ts`:
+   ```ts
+   export function useSvgId(name: string): string {
+     return `${name}-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+   }
+   ```
+6. **Data flow.** The screen renders `<GlowBackground />`; it asks `useSvgId` for two ids; React Native draws the SVG on native, or the browser draws real SVG on web; the ellipses are centred at the corners (top-right orange, lower-left amber; swapped with `variant="mirrored"` on Home) so only part of each glow is visible.
+7. **Real-world use.** Icons, charts, logos, badges and gradients that must stay sharp on every screen density.
+8. **Alternatives.** Image files (PNG/JPG): the design notes none were available for the coin; not otherwise evaluated. `expo-linear-gradient` draws only straight (linear) gradients; we use it for the button and the avatar, not for glows. Real blur (e.g. `expo-blur`): exists, not evaluated; the design rejected real blur as the assistant's own call (the only thing behind the cards is the smooth glow, and blur is unreliable and costly on Android in Expo Go). Lottie: dropped, needs designer files. Canvas libraries: exist, not evaluated.
+9. **Trade-offs.** Crisp, tiny, identical everywhere, easy to tweak numbers; but you place shapes by coordinates (fiddly), and text inside SVG depends on the font loading and the glyph existing.
+10. **Common mistakes (real ones here).** (a) Fixed gradient ids: two coins on one web page shared `id="coinFill"`, so the second could paint with the first's gradient; fixed with `useSvgId`. (b) Chips drawn over the coin hid the `₹`; fixed by positioning chips from the coin size and giving them a fixed 112 x 28 size with a one-line label. (c) The hero was wider than a 320 dp phone; checked in the browser at 320 x 568 and it fit (a measurement, not a code change; ruling R10). (d) The decorative art must be hidden from screen readers; `GlowBackground` and `HeroCoin` both set `accessibilityElementsHidden` and `importantForAccessibility="no-hide-descendants"`.
+11. **How to test it.** Jest only checks structure: that two coins get two different, clean gradient ids and that chips stay outside the coin's inner 60% (`src/components/__tests__/primitives.test.tsx`). Whether it looks right is a visual check: the web preview at phone size (done by the controller) and a phone (not done).
+12. **Security notes.** None in itself. The chip amounts "Food ₹240", "Bills ₹999", "Travel ₹120" are made up and decorative; they are hidden from assistive tech so nobody mistakes them for the user's data.
+13. **Interview question.** "How do you make a soft glow in React Native without images or blur?" **Model answer:** Draw an ellipse with an SVG radial gradient that goes from the accent colour at partial opacity to the same colour at zero opacity. It scales to any screen, renders the same on Android and web, and costs almost nothing, unlike a real blur.
+14. **Status.** ✅ implemented. ✅ Looked at in the web preview (sign-in at 360 x 640 and 320 x 568, code screen, home). ⚠️ Not verified on a phone, in particular the `₹` glyph in Plus Jakarta Sans 800 inside SVG text on Android.
+15. **Further reading.** https://docs.expo.dev/versions/latest/sdk/svg/ · https://github.com/software-mansion/react-native-svg · https://developer.mozilla.org/en-US/docs/Web/SVG/Element/radialGradient
+
+---
+
+# Note: design tokens were remapped in place
+
+Design tokens (colours, spacing, fonts) live in `src/theme/tokens.ts`. For the warm look we did not rename the old keys; we gave them new values and added the new keys beside them. So existing code that says `colors.card` or `colors.cta` picked up the new look without being edited. From `src/theme/tokens.ts`:
+
+```ts
+export const colors = {
+  background: '#120D0A',
+  card: 'rgba(255,255,255,0.06)',
+  border: 'rgba(255,255,255,0.14)',
+  primary: '#F97316',
+  cta: '#F97316',
+  onCta: '#1C0D02',
+  text: '#FFFFFF',
+  muted: '#B8A89A',
+  error: '#F87171',
+  glass: 'rgba(255,255,255,0.06)',
+  glassStrong: 'rgba(255,255,255,0.10)',
+  glassBorder: 'rgba(255,255,255,0.14)',
+  accent: '#F97316',
+  accentEnd: '#F59E0B',
+  accentText: '#FB923C',
+  onAccent: '#1C0D02',
+  success: '#34D399',
+};
+```
+
+- Old keys kept: `card`, `border`, `primary`, `cta`, `onCta`, plus `radius.md` and `radius.lg`. New keys: `glass`, `glassStrong`, `glassBorder`, `accent`, `accentEnd`, `accentText`, `onAccent`, `success`, `radius.card`, `radius.pill`, and the font keys `display` and `displayBold`.
+- Cost (retrospective, our observation): several keys now hold the same value (`primary`, `cta` and `accent` are all `#F97316`), and old names like `cta` no longer say what they mean. Nothing has been cleaned up and no decision about it is recorded.
+- Contrast, computed with `src/theme/contrast.ts` against the background `#120D0A`: white 19.3:1, muted `#B8A89A` 8.4:1, accentText `#FB923C` 8.5:1, error `#F87171` 7.0:1; `onAccent` `#1C0D02` on `#F97316` 6.8:1 and on `#F59E0B` 8.8:1. All pass 4.5:1, and `src/theme/__tests__/contrast.test.ts` asserts that for these pairs. (The design doc quotes slightly different approximate figures; these are the computed ones.) Text on glass cards sits on a slightly lighter surface; that exact case is not computed (the glass colour is translucent).
+
+---
+
+# Phase 2 (warm glass UI): WHAT WE ARE DOING / WHAT WE ARE NOT DOING
+
+## What we are doing
+
+- Dark warm palette, Plus Jakarta Sans for headlines and button labels, Inter for everything else, via the same token file. ✅
+- A static two-glow background, glass cards (translucent fill and a 1 px border), a drawn rupee coin with three glass chips. ✅
+- Motion: staggered entrance, press spring, sliding tab indicator, focus glow, digit pop, wrong-code shake, success tick, launch pulse; all skipped or snapped under reduced motion. ✅ implemented; ⚠️ not verified on a phone
+- Haptics (code sent, wrong code, signed in). ✅ implemented and unit tested with a mock; ⚠️ never felt on a device (web has none)
+- A "success tick" pause (300 ms) before Home after a correct code. ✅
+- Home gets the new look, a "Coming next" card and no fake numbers. ✅
+- Tests: 117 total, 116 pass, 1 fails by design (the owner's `isValidIndianMobile` stub), screen tests 20/20, `tsc` clean. ✅
+
+## What we are NOT doing (decided in the approved design, 2026-12-10)
+
+- **Any change to sign-in logic, validation, OTP rules, session storage or navigation rules.** `src/auth/**` and `src/services/**` are untouched.
+- **Light mode or a theme switcher.** Dark only.
+- **Real blur.** Glass is translucent fill plus border.
+- **Photo-real or 3D images.** The illustration is drawn in code.
+- **Lottie files and gesture-driven interactions** (swipes, drags).
+- **Real charts or numbers on Home.** It stays a placeholder with an honest "Coming next" card.
+
+## Retrospective notes (not in the original design; recorded after the build)
+
+- Entrance animations do not run on web (ruling R9); the web preview shows no stagger.
+- The design's motion table says the field cross-fades on the Phone/Email switch. The code does not do this: the tab indicator slides, but the field simply swaps. Not implemented.
+- `verify.tsx` has no auto-submit on the sixth digit (ruling R11): the code is checked only when Verify is pressed. Behaviour unchanged from Phase 1.
+- The owner's `isValidIndianMobile` exercise is still a stub, so phone sign-in is blocked and every visual check used the Email tab. ⚠️ The phone path is not verified end to end.
+- Android shows the focus and active-box glow as a halo view, not a soft shadow (Android ignores `shadow*`).
+- Review items left open on purpose are listed in `BUILD_LOG.md` (2026-12-10).

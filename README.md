@@ -18,6 +18,19 @@ You need Node.js and npm. In this folder:
 npm install
 ```
 
+## Packages added for the warm glass UI (2026-12-10)
+
+Installed with `npx expo install` so the versions match Expo SDK 58. They are already in `package.json`; `npm install` fetches them.
+
+| Package | Used for |
+|---|---|
+| `react-native-reanimated` and `react-native-worklets` | animation on the UI thread (ADR-007); worklets is Reanimated's required companion |
+| `react-native-svg` | the glow background and the rupee coin |
+| `expo-linear-gradient` | the gradient button and the avatar |
+| `expo-haptics` | vibration on a few key moments (does nothing on web) |
+| `@expo-google-fonts/inter`, `@expo-google-fonts/plus-jakarta-sans` | the fonts (replace IBM Plex Sans) |
+| `expo-asset` | a missing companion of `@expo/vector-icons`; icons failed under Jest without it |
+
 ## Run
 
 ```bash

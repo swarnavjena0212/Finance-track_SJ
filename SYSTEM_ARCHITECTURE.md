@@ -66,3 +66,113 @@ On the next launch step 1 finds the saved session, so step 2 goes straight to Ho
 - Real SMS/email: replace the internals of `src/services/auth.ts`; keep `sendOtp` and `verifyOtp` signatures.
 - Different storage: replace `storage` in `src/services/session.ts`.
 - Screens and rules should not need to change for either.
+
+---
+
+# Phase 2 addition: theme, motion and haptics (warm glass UI, 2026-12-10)
+
+Nothing in layers 3 to 6 above changed (`src/auth/**` and `src/services/**` are untouched). The new work sits in the screens, the components, and a small new "look and feel" layer under them.
+
+| Layer | Files | Job |
+|---|---|---|
+| 1. Screens | `app/*.tsx` | Same screens; now compose the glass components and play entrances |
+| 2. Components | `src/components/*` | Existing five restyled; new: `GlowBackground`, `GlassCard`, `Rise`, `HeroCoin`, `SuccessTick`, `useSvgId` |
+| 2a. Look and feel (new) | `src/theme/tokens.ts`, `src/theme/motion.ts`, `src/theme/contrast.ts`, `src/utils/haptics.ts` | Colours and fonts, animation constants and the reduced-motion hook, a contrast checker, vibration |
+
+New and changed pieces:
+
+| Piece | What it does |
+|---|---|
+| `GlowBackground` | Two static SVG radial glows behind a screen; `variant="mirrored"` swaps the corners. Hidden from screen readers |
+| `GlassCard` | Translucent fill plus 1 px border, radius `card` or `pill` |
+| `Rise` | Staggered entrance (fade in, lift 12 px) by `index`; plain children on web and under reduced motion |
+| `HeroCoin` | SVG rupee coin, optional glass chips (Food, Bills, Travel), optional launch pulse; hidden from screen readers |
+| `PrimaryButton` | Gradient pill with arrow, or glass variant with icon; press spring |
+| `SegmentedTabs` | Glass track, sliding accent indicator, optional icons |
+| `TextField` | Glass field, focus glow (animated border and halo); error border wins |
+| `OtpInput` | Glass code boxes, digit pop, active halo, row shake when `shakeKey` changes |
+| `SuccessTick` | Green check that pops in; takes `visible` |
+| `motion.ts` | `motion` (stagger 60, rise 12, enter 360, quick 150, shake 300, successPause 300), `spring`, `useReduceMotion` |
+| `haptics.ts` | `tap`, `success`, `error`; no-op on web; never throws |
+
+Which screen uses what:
+
+| Screen | Uses |
+|---|---|
+| `app/_layout.tsx` | loads Inter and Plus Jakarta Sans, dark `StatusBar`, background `contentStyle`, Stack animations (verify slides from the right; home and sign-in fade) |
+| `app/index.tsx` (launch loader) | `GlowBackground`, `HeroCoin` with `pulse` (the one allowed loop) |
+| `app/sign-in.tsx` | `GlowBackground`, `Rise` 0 to 5, `HeroCoin` with chips, `SegmentedTabs` (with icons), `TextField`, `PrimaryButton`, `GlassCard` (trust badge), `haptics.tap` |
+| `app/verify.tsx` | `GlowBackground`, `Rise` 0 to 4, `GlassCard` (back circle, countdown pill), `OtpInput` with `shakeKey`, `SuccessTick`, `PrimaryButton`, `ErrorLine`, `haptics.success` / `haptics.error`, `motion.successPause` |
+| `app/home.tsx` | `GlowBackground` (mirrored), `Rise` 0 to 3, `GlassCard` (profile, "Coming next"), gradient avatar, `PrimaryButton` (glass, icon) |
+
+```mermaid
+flowchart TD
+  subgraph Screens["Screens (app/)"]
+    IDX[index.tsx]
+    SI[sign-in.tsx]
+    VF[verify.tsx]
+    HM[home.tsx]
+  end
+  subgraph Comp["Components (src/components)"]
+    GLOW[GlowBackground]
+    GLASS[GlassCard]
+    RISE[Rise]
+    COIN[HeroCoin]
+    BTN[PrimaryButton]
+    TABS[SegmentedTabs]
+    FIELD[TextField]
+    OTP[OtpInput]
+    TICK[SuccessTick]
+  end
+  subgraph Look["Look and feel"]
+    TOK[theme/tokens.ts]
+    MOT[theme/motion.ts]
+    HAP[utils/haptics.ts]
+  end
+  IDX --> GLOW
+  IDX --> COIN
+  SI --> GLOW
+  SI --> RISE
+  SI --> COIN
+  SI --> TABS
+  SI --> FIELD
+  SI --> BTN
+  SI --> GLASS
+  SI --> HAP
+  VF --> GLOW
+  VF --> RISE
+  VF --> GLASS
+  VF --> OTP
+  VF --> TICK
+  VF --> BTN
+  VF --> HAP
+  VF --> MOT
+  HM --> GLOW
+  HM --> RISE
+  HM --> GLASS
+  HM --> BTN
+  Comp --> TOK
+  RISE --> MOT
+  BTN --> MOT
+  TABS --> MOT
+  FIELD --> MOT
+  OTP --> MOT
+  TICK --> MOT
+  COIN --> MOT
+```
+
+## What changed in the sign-in data flow
+
+The steps above still hold. Additions, all in the screens:
+
+- After `sendOtp` succeeds (or is rate-limited with a still-valid code), `sign-in.tsx` fires `haptics.tap()` just before `router.push` to `/verify`. A validation failure or a refused send fires no haptic.
+- On the code screen, a correct code now does not navigate at once. `verify.tsx` keeps the in-flight flag set, shows `SuccessTick`, fires `haptics.success()`, and after `motion.successPause` (300 ms, a hard cap) runs `dismissAll` then `replace('/home')`. Taps during the pause are ignored, so there is no second submit.
+- Any failed verify result (wrong, expired or no code) bumps `shakeKey`, which makes `OtpInput` shake and turns its borders red, and fires `haptics.error()`. (Open minor: the shake and error haptic also fire for reasons other than a wrong or expired code.)
+- If the screen is already gone when a correct code returns, it navigates immediately with no tick, timer or haptic.
+- Under the system "reduce motion" setting: entrances, the launch pulse, the digit pop and the shake are skipped; the tab indicator and focus glow snap; red borders, the tick and haptics still happen.
+
+## Where to swap things later
+
+- Colours or fonts: `src/theme/tokens.ts` (one file; legacy key names are still in use).
+- Animation timing: `src/theme/motion.ts`.
+- Haptics: `src/utils/haptics.ts` is the only file that imports `expo-haptics`.

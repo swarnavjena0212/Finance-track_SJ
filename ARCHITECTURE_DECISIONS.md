@@ -102,6 +102,8 @@ Honesty rule: an alternative is called **considered** only if it was actually di
 
 **Status.** ✅ implemented. A review caught that colours had first been invented instead of taken from the spec; fixed. ⚠️ Look and feel not yet checked on a real phone screen.
 
+*Update 2026-12-10: the colours and the IBM Plex Sans font of this ADR are superseded by ADR-008. The dark theme, tokens in one file and the 4.5:1 contrast rule stand.*
+
 ---
 
 ## ADR-006: react-native-web for a browser preview
@@ -117,3 +119,59 @@ Honesty rule: an alternative is called **considered** only if it was actually di
 - Cost: two extra dependencies; web differs from Android (no SecureStore, no hardware Back, no SMS autofill), so the preview can hide or invent bugs. It led directly to ADR-004's fallback.
 
 **Status.** ✅ implemented; controller saw the sign-in and verify screens render in the preview and navigation and countdown work. Not a substitute for phone testing.
+
+---
+
+# Phase 2 (warm glass UI), dated 2026-12-10
+
+Same rules as above: an alternative is **considered** only if it was actually discussed (here: in the approved design, `docs/superpowers/specs/2026-12-10-warm-glass-ui-design.md`); otherwise **exists, not evaluated**.
+
+---
+
+## ADR-007: Reanimated over the built-in Animated and Lottie
+
+**Context.** The sign-in screens worked but felt flat. The owner wanted a rich feel and a smooth flow: entrances, a sliding tab indicator, springy presses, a shake on a wrong code. Animations must never block typing or navigation.
+
+**Decision.** Use `react-native-reanimated` 4.7.1 with its required companion `react-native-worklets` 0.13.0, installed with `npx expo install`. Animation constants and the reduced-motion hook live in one place, `src/theme/motion.ts`; components import `useReduceMotion` from there, never from Reanimated directly. If Reanimated could not work in Expo Go and web on this SDK, the plan was to stop and ask the owner, not to fall back silently.
+
+**Alternatives.**
+- React Native's built-in `Animated`: considered. No extra setup, but its animations are driven step by step from the JavaScript thread and can stutter while the app is busy (the design's reasoning; not measured by us). Not chosen.
+- Lottie animation files: considered, dropped. Needs designer-made files we do not have.
+- Reanimated: chosen by the owner after the three were laid out.
+- Other animation libraries: exist, not evaluated.
+
+**Consequences.**
+- Good: per-frame work runs on the UI thread; ready-made entering animations and springs.
+- Cost: one more native-facing package (`react-native-worklets`) and a new concept to learn.
+- Cost: Jest cannot run the real library. `jest.setup.js` swaps in Reanimated's mock and stubs two private module paths, so an upgrade of either package may break the test setup. Tests therefore prove configuration (delays, durations, targets, reduced-motion branches), not how the motion looks.
+- Cost: on web, Reanimated's entering animations left wrappers absolutely positioned and hidden, which stacked the sign-in screen. Ruling R9: `Rise` renders plain children on web, so the web preview has no entrance stagger.
+- Cost: Android ignores `shadow*`, so glows are also drawn as halo views.
+
+**Status.** ✅ implemented and tested (with the Reanimated mock). ✅ Web preview checked by the controller on phone-sized screens. ⚠️ Not verified: any animation on a real Android phone or in Expo Go, smoothness, and the entrance animations (never seen running, because web skips them). Smoothness is the design's reason for choosing Reanimated, and it is still unproven on a device.
+
+---
+
+## ADR-008: Warm dark palette, glass without real blur, trust-badge wording
+
+**Context.** The owner gave two reference designs: a dark food-ordering app with a warm orange glow and a light pastel grocery app. ADR-005's blue-and-green dark theme was functional but flat.
+
+**Decision.** A warm dark palette in the same token file (`src/theme/tokens.ts`): background `#120D0A`, accent `#F97316` with `#F59E0B` as the gradient end, `#FB923C` for accent text, `#1C0D02` for text on orange, muted `#B8A89A`, error `#F87171`, success `#34D399`, and translucent "glass" fills (`rgba(255,255,255,0.06)` and `0.10`) with a `rgba(255,255,255,0.14)` border. Radii: field and card 20, pill 999. Fonts: Plus Jakarta Sans 700/800 for headlines, button labels and the brand name; Inter for everything else; digits use tabular figures. The old token names were kept and given the new values.
+
+Recorded calls inside this decision (made by the assistant, marked for the owner in the design):
+- **Glass without real blur.** Glass is a translucent fill plus a 1 px light border. Reason given: the only thing behind the cards is the smooth glow, so a blur would look almost the same, and blur on Android in Expo Go is unreliable and costly.
+- **Trust badge wording.** The sign-in badge reads "No password needed — sign in with a one-time code". The wording "your data stays on your phone" was rejected in the design because it would stop being true once a real backend exists.
+
+**Alternatives.**
+- Light and fresh (the pastel grocery direction): considered. Dark-warm and light-fresh were shown side by side; the owner chose dark-warm.
+- Real blur (for example `expo-blur`): exists, not evaluated beyond the reason above.
+- Other palettes and font pairings: exist, not evaluated. The font pairing was the assistant's call after the owner asked for "more premium and easily readable"; it is shown in the updated mockup (`docs/design/warm-glass-mockup.png`).
+
+**Consequences.**
+- Good: one file still controls the look; contrast was computed (all text pairs at least 4.5:1; see the handbook note) and is asserted by `src/theme/__tests__/contrast.test.ts` for the main pairs.
+- Cost: still dark only, no light mode or switcher.
+- Cost: remapping in place left duplicate and misnamed tokens (`primary`, `cta` and `accent` are the same orange; `cta` and `onCta` names are legacy).
+- Cost: the palette is a design choice, not user-tested.
+
+**Supersedes.** ADR-005's colours. ADR-005's choice of IBM Plex Sans is also replaced by the fonts above (IBM Plex Sans is removed); the owner asked for the change on 2026-12-10. The rest of ADR-005 stands: dark theme, tokens in one file, the 4.5:1 contrast rule.
+
+**Status.** ✅ implemented. ✅ Looked at in the web preview by the controller (sign-in, code screen, home). ⚠️ Look and feel not checked on a real phone screen; ⚠️ the `₹` glyph in Plus Jakarta Sans 800 inside SVG text is not checked on Android.

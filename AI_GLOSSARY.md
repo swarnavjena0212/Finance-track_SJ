@@ -90,3 +90,37 @@
 - **Plan:** the step-by-step task list made from the spec.
 - **Ruling:** a recorded decision when the plan was unclear.
 - **Learn by Doing:** the owner writes a small piece (phone validation) themselves.
+
+---
+
+# Glossary (Phase 2: warm glass UI, 2026-12-10), in the order terms appeared
+
+The AI/LLM note from above still holds: no AI feature is inside the app. (Contrast ratio was already defined under "Design"; it is not repeated.)
+
+## Look
+
+- **Glassmorphism:** a design style of frosted-glass looking panels. Ours is the cheap version: a translucent white fill plus a thin light border, with no real blur.
+- **Glass (our token names):** `glass`, `glassStrong` and `glassBorder` in `tokens.ts`.
+- **Radial gradient:** a colour blend that spreads outward from a centre point. With the outer colour at zero opacity it makes a soft glow.
+- **SVG (Scalable Vector Graphics):** a picture described by shapes and numbers rather than pixels, so it stays sharp at any size. `react-native-svg` draws it.
+- **viewBox:** the private coordinate system an SVG is drawn in (ours is 0 to 100), scaled to fit.
+- **Accent colour:** the one bright colour used for the main action and highlights (orange here).
+- **Tabular figures (`tabular-nums`):** digits that all have the same width, so a countdown or code does not jiggle as numbers change.
+
+## Motion
+
+- **JavaScript thread:** where your React code runs (state, handlers, rendering).
+- **UI thread:** the thread that draws the screen. Animations that run here keep going even when the JavaScript thread is busy.
+- **Reanimated:** the animation library we chose (ADR-007).
+- **Worklet:** a small function marked so it can run on the UI thread; `useAnimatedStyle` callbacks are worklets.
+- **Shared value:** a box holding a number that both threads can read; changing `.value` can drive an animation without re-rendering React.
+- **Spring animation:** motion that follows spring physics (speed up, overshoot slightly, settle) instead of a fixed-time slide.
+- **Entering animation:** an animation that plays when a view first appears (our `Rise` fade-and-lift).
+- **Stagger:** starting a list of animations one after another with a small gap (60 ms here), so parts appear in sequence.
+- **Reduced motion:** a system setting where the user asks for less movement. We skip entrances, the launch pulse, the digit pop and the shake; the red borders, the tick and haptics still happen.
+- **Lottie:** animations exported from design tools as small files and played in the app. Considered and dropped (needs designer files).
+
+## Feel
+
+- **Haptics:** vibration feedback from the phone's motor, used for a few key moments (code sent, wrong code, signed in). `expo-haptics`; it does nothing on web.
+- **Halo (our word):** a translucent orange view drawn behind a field or code box to fake a glow on Android, which ignores `shadow*` styles.
