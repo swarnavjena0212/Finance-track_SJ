@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+import { withSpring } from 'react-native-reanimated';
+
 import { useReduceMotion } from '../../theme/motion';
 import { PrimaryButton } from '../PrimaryButton';
 import { SegmentedTabs } from '../SegmentedTabs';
@@ -11,11 +14,24 @@ jest.mock('../../theme/motion', () => {
   return { ...actual, useReduceMotion: jest.fn(actual.useReduceMotion) };
 });
 
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated/mock');
+  const { useRef } = jest.requireActual<typeof import('react')>('react');
+  // The stock mock recreates shared values every render; keep them stable so effects can be observed.
+  const useSharedValue = <Value,>(init: Value) => {
+    const ref = useRef<{ value: Value } | null>(null);
+    if (!ref.current) ref.current = { value: init };
+    return ref.current;
+  };
+  return { ...actual, useSharedValue, withSpring: jest.fn(actual.withSpring) };
+});
+
 const mockedHook = useReduceMotion as jest.Mock;
 
 beforeEach(() => {
   mockedHook.mockReset();
   mockedHook.mockReturnValue(false);
+  (withSpring as jest.Mock).mockClear();
 });
 
 test('PrimaryButton keeps its accessible name and busy state', async () => {
@@ -91,4 +107,46 @@ test('TextField shows its error with reduce motion on', async () => {
     />,
   );
   expect(screen.getByText(message)).toBeOnTheScreen();
+});
+
+const translateX = (id: string) => {
+  const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+  return style.transform[0].translateX;
+};
+const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 56, x: 0, y: 0 } } });
+
+test('SegmentedTabs snaps the indicator on first layout, then springs on later changes', async () => {
+  const { rerender } = await render(
+    <SegmentedTabs options={['Phone', 'Email']} selected={1} onChange={jest.fn()} />,
+  );
+  await fireEvent(screen.getByTestId('tab-track'), 'layout', layout(208));
+  await rerender(<SegmentedTabs options={['Phone', 'Email']} selected={1} onChange={jest.fn()} />);
+  // (208 - 4*2 - 4) / 2 = 98 per segment; tab 1 starts at 98 + 4.
+  expect(translateX('tab-indicator')).toBe(102);
+  expect(withSpring).not.toHaveBeenCalled();
+
+  await rerender(<SegmentedTabs options={['Phone', 'Email']} selected={0} onChange={jest.fn()} />);
+  expect(withSpring).toHaveBeenCalledTimes(1);
+});
+
+test('TextField draws a focus halo and hides it when there is an error', async () => {
+  mockedHook.mockReturnValue(true);
+  const props = {
+    label: 'Email address',
+    value: '',
+    onChangeText: jest.fn(),
+    keyboardType: 'email-address' as const,
+    autoComplete: 'email' as const,
+    textContentType: 'emailAddress' as const,
+  };
+  const { rerender } = await render(<TextField {...props} />);
+  const halo = () => StyleSheet.flatten(screen.getByTestId('focus-halo').props.style);
+  expect(halo().opacity).toBe(0);
+  await fireEvent(screen.getByLabelText('Email address'), 'focus');
+  // Animated styles are evaluated per render in the mock, so re-render to read the settled value.
+  await rerender(<TextField {...props} />);
+  expect(halo().opacity).toBe(1);
+
+  await rerender(<TextField {...props} error="Enter a full email, like name@gmail.com" />);
+  expect(screen.queryByTestId('focus-halo')).toBeNull();
 });
