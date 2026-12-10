@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useReduceMotion } from '../../theme/motion';
@@ -90,6 +91,23 @@ test('success tick and pause also apply under reduced motion', async () => {
   await fireEvent.press(screen.getByText('Verify'));
   expect(screen.getByLabelText('Signed in')).toBeTruthy();
   expect(mockReplace).not.toHaveBeenCalled();
+  await act(async () => {
+    jest.advanceTimersByTime(300);
+  });
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+});
+
+test('under StrictMode a correct code still shows the tick and fires the success haptic once', async () => {
+  mockSignIn.mockResolvedValue({ ok: true });
+  await render(
+    <StrictMode>
+      <Verify />
+    </StrictMode>,
+  );
+  await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+  await fireEvent.press(screen.getByText('Verify'));
+  expect(screen.getByLabelText('Signed in')).toBeTruthy();
+  expect(haptics.success).toHaveBeenCalledTimes(1);
   await act(async () => {
     jest.advanceTimersByTime(300);
   });

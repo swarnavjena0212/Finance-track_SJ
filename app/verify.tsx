@@ -85,13 +85,14 @@ export default function Verify() {
   }, [resendAt]);
 
   // Cancel a pending post-success navigation if the screen goes away first.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Re-arm: StrictMode runs mount, cleanup, mount again.
+    mounted.current = true;
+    return () => {
       mounted.current = false;
       if (successTimer.current) clearTimeout(successTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   if (target === null) return <Redirect href="/sign-in" />;
 
@@ -128,6 +129,7 @@ export default function Verify() {
       if (result.ok) {
         // Stay busy through the pause so taps can't double-submit or double-navigate.
         if (!mounted.current) {
+          // busy stays true on purpose: the screen is gone, nothing left to unlock.
           // Screen is gone (user went Back mid-request): navigate straight away, as before.
           if (router.canDismiss()) router.dismissAll();
           router.replace('/home');
