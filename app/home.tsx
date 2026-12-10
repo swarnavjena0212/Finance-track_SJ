@@ -1,11 +1,19 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '../src/auth/SessionContext';
 import { formatTarget } from '../src/auth/validation';
-import { colors, fonts, radius, spacing, touchTarget } from '../src/theme/tokens';
+import { GlassCard } from '../src/components/GlassCard';
+import { GlowBackground } from '../src/components/GlowBackground';
+import { PrimaryButton } from '../src/components/PrimaryButton';
+import { Rise } from '../src/components/Rise';
+import { colors, fonts, radius, spacing } from '../src/theme/tokens';
+
+const AVATAR = 48;
 
 export default function Home() {
   const router = useRouter();
@@ -31,41 +39,119 @@ export default function Home() {
     router.replace('/sign-in');
   };
 
+  const target = formatTarget(session.target);
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
-        <Text style={styles.text}>Signed in as {formatTarget(session.target)}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Log out"
-          accessibilityState={{ disabled: signingOut, busy: signingOut }}
-          disabled={signingOut}
-          onPress={handleLogOut}
-          style={({ pressed }) => [styles.button, pressed ? styles.pressed : null]}
-        >
-          {signingOut ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <Text style={styles.buttonText}>Log out</Text>
-          )}
-        </Pressable>
-      </View>
+      <GlowBackground variant="mirrored" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.main}>
+          <Rise index={0}>
+            <View style={styles.heading}>
+              <Text style={styles.eyebrow}>Welcome in</Text>
+              <Text style={styles.title} accessibilityRole="header">
+                Your money, <Text style={styles.titleAccent}>in focus</Text>
+              </Text>
+            </View>
+          </Rise>
+
+          <Rise index={1}>
+            <View accessible accessibilityLabel={`Signed in as ${target}`}>
+              <GlassCard style={styles.card}>
+                <LinearGradient
+                  colors={[colors.accent, colors.accentEnd]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.avatar}
+                >
+                  <Text style={styles.avatarText}>{target.charAt(0).toUpperCase()}</Text>
+                </LinearGradient>
+                <View style={styles.cardText}>
+                  <Text style={styles.label}>Signed in as</Text>
+                  <Text style={styles.target} numberOfLines={1}>
+                    {target}
+                  </Text>
+                </View>
+              </GlassCard>
+            </View>
+          </Rise>
+
+          <Rise index={2}>
+            <GlassCard style={styles.next}>
+              <View style={styles.nextHeader}>
+                <Ionicons name="bar-chart-outline" size={18} color={colors.accentText} />
+                <Text style={styles.nextLabel}>Coming next</Text>
+              </View>
+              <Text style={styles.nextTitle}>Your spending at a glance</Text>
+              <Text style={styles.nextBody}>
+                Charts by app and category arrive in the next update.
+              </Text>
+            </GlassCard>
+          </Rise>
+        </View>
+
+        <Rise index={3}>
+          <PrimaryButton
+            variant="glass"
+            icon="log-out-outline"
+            title="Log out"
+            onPress={handleLogOut}
+            loading={signingOut}
+          />
+        </Rise>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.xl },
-  text: { color: colors.text, fontFamily: fonts.regular, fontSize: 16, textAlign: 'center' },
-  button: {
-    minHeight: touchTarget,
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    padding: spacing.xl,
+    gap: spacing.xl,
+  },
+  main: { gap: spacing.xl },
+  heading: { gap: spacing.sm },
+  eyebrow: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
+  title: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 29,
+    letterSpacing: -0.5,
+  },
+  titleAccent: { color: colors.accentText },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    padding: spacing.lg,
+  },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  pressed: { opacity: 0.7 },
-  buttonText: { color: colors.text, fontFamily: fonts.medium, fontSize: 16 },
+  avatarText: {
+    color: colors.onAccent,
+    fontFamily: fonts.displayBold,
+    fontSize: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  cardText: { flex: 1, gap: spacing.xs },
+  label: { color: colors.muted, fontFamily: fonts.regular, fontSize: 13 },
+  target: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  next: { padding: spacing.lg, gap: spacing.sm },
+  nextHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  nextLabel: { color: colors.accentText, fontFamily: fonts.semibold, fontSize: 13 },
+  nextTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: 18 },
+  nextBody: { color: colors.muted, fontFamily: fonts.regular, fontSize: 14 },
 });

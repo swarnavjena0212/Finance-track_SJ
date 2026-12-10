@@ -20,10 +20,16 @@ import {
   type AuthTarget,
 } from '../src/auth/validation';
 import { ErrorLine } from '../src/components/ErrorLine';
+import { GlassCard } from '../src/components/GlassCard';
+import { GlowBackground } from '../src/components/GlowBackground';
 import { OtpInput } from '../src/components/OtpInput';
 import { PrimaryButton } from '../src/components/PrimaryButton';
+import { Rise } from '../src/components/Rise';
+import { SuccessTick } from '../src/components/SuccessTick';
 import { authService, type VerifyResult } from '../src/services/auth';
+import { motion } from '../src/theme/motion';
 import { colors, fonts, spacing, touchTarget } from '../src/theme/tokens';
+import { haptics } from '../src/utils/haptics';
 import { formatClock, formatCountdown } from '../src/utils/time';
 
 const CODE_LENGTH = 6;
@@ -56,6 +62,10 @@ export default function Verify() {
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [succeeded, setSucceeded] = useState(false);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const done = useRef(false);
   const [resendAt, setResendAt] = useState(() => Number(params.resendAt) || Date.now());
   const [now, setNow] = useState(() => Date.now());
   // One flag for both actions: a double-tap, or Verify during Resend, returns early.
@@ -73,11 +83,20 @@ export default function Verify() {
     return () => clearInterval(id);
   }, [resendAt]);
 
+  // Cancel a pending post-success navigation if the screen goes away first.
+  useEffect(
+    () => () => {
+      if (successTimer.current) clearTimeout(successTimer.current);
+    },
+    [],
+  );
+
   if (target === null) return <Redirect href="/sign-in" />;
 
   const isPhone = target.kind === 'phone';
 
   const goBack = () => {
+    if (done.current) return;
     if (router.canGoBack()) router.back();
     else router.replace('/sign-in');
   };
@@ -105,18 +124,29 @@ export default function Verify() {
     try {
       const result = await signIn(target, code);
       if (result.ok) {
-        // Clear sign-in/verify so Back can't return to them while signed in.
-        if (router.canDismiss()) router.dismissAll();
-        router.replace('/home');
+        // Stay busy through the pause so taps can't double-submit or double-navigate.
+        done.current = true;
+        setSucceeded(true);
+        haptics.success();
+        successTimer.current = setTimeout(() => {
+          successTimer.current = null;
+          // Clear sign-in/verify so Back can't return to them while signed in.
+          if (router.canDismiss()) router.dismissAll();
+          router.replace('/home');
+        }, motion.successPause);
         return;
       }
       setCodeError(failureMessage(result.reason));
+      setShakeKey((k) => k + 1);
+      haptics.error();
     } catch {
       // The code was right but the session could not be stored.
       setError("Couldn't save your sign-in. Resend a new code.");
     } finally {
-      busy.current = false;
-      setVerifying(false);
+      if (!done.current) {
+        busy.current = false;
+        setVerifying(false);
+      }
     }
   };
 
@@ -145,49 +175,73 @@ export default function Verify() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <GlowBackground />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.main}>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={backLabel}
-              onPress={goBack}
-              style={styles.back}
-            >
-              <Ionicons name="arrow-back" size={20} color={colors.text} />
-              <Text style={styles.backText}>{backLabel}</Text>
-            </Pressable>
+            <Rise index={0}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={backLabel}
+                onPress={goBack}
+                style={styles.back}
+              >
+                <GlassCard radiusSize="pill" style={styles.backCircle}>
+                  <Ionicons name="arrow-back" size={20} color={colors.text} />
+                </GlassCard>
+                <Text style={styles.backText}>{backLabel}</Text>
+              </Pressable>
+            </Rise>
 
-            <View style={styles.heading}>
-              <Text style={styles.title} accessibilityRole="header">
-                Enter the code
-              </Text>
-              <Text style={styles.subtitle}>Sent to {formatTarget(target)}</Text>
-            </View>
+            <Rise index={1}>
+              <View style={styles.heading}>
+                <Text style={styles.title} accessibilityRole="header">
+                  Enter the <Text style={styles.titleAccent}>code</Text>
+                </Text>
+                <Text style={styles.subtitle}>Sent to {formatTarget(target)}</Text>
+              </View>
+            </Rise>
 
-            <OtpInput value={code} onChange={handleCodeChange} length={CODE_LENGTH} error={codeError} />
+            <Rise index={2}>
+              <OtpInput
+                value={code}
+                onChange={handleCodeChange}
+                length={CODE_LENGTH}
+                error={codeError}
+                shakeKey={shakeKey}
+              />
+            </Rise>
 
             {error ? <ErrorLine message={error} /> : null}
 
-            {secondsLeft > 0 ? (
-              <Text style={styles.muted}>Resend code in {formatCountdown(secondsLeft)}</Text>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Resend code"
-                accessibilityState={{ disabled: resending, busy: resending }}
-                disabled={resending}
-                onPress={handleResend}
-                style={styles.resend}
-              >
-                <Text style={styles.link}>Resend code</Text>
-              </Pressable>
-            )}
+            <SuccessTick visible={succeeded} />
 
-            <PrimaryButton title="Verify" onPress={handleVerify} loading={verifying} />
+            <Rise index={3}>
+              {secondsLeft > 0 ? (
+                <GlassCard radiusSize="pill" style={styles.countdown}>
+                  <Ionicons name="time-outline" size={16} color={colors.accentText} />
+                  <Text style={styles.muted}>Resend code in {formatCountdown(secondsLeft)}</Text>
+                </GlassCard>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Resend code"
+                  accessibilityState={{ disabled: resending, busy: resending }}
+                  disabled={resending}
+                  onPress={handleResend}
+                  style={styles.resend}
+                >
+                  <Text style={styles.link}>Resend code</Text>
+                </Pressable>
+              )}
+            </Rise>
+
+            <Rise index={4}>
+              <PrimaryButton title="Verify" onPress={handleVerify} loading={verifying} />
+            </Rise>
           </View>
 
           <Text style={styles.footer}>Code expires in 5 minutes</Text>
@@ -211,14 +265,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.md,
     minHeight: touchTarget,
   },
+  backCircle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   heading: { gap: spacing.sm },
-  title: { color: colors.text, fontFamily: fonts.medium, fontSize: 24 },
+  title: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 29,
+    letterSpacing: -0.5,
+  },
+  titleAccent: { color: colors.accentText },
   subtitle: { color: colors.muted, fontFamily: fonts.regular, fontSize: 15 },
-  muted: { color: colors.muted, fontFamily: fonts.regular, fontSize: 14 },
+  countdown: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  muted: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
   resend: { alignSelf: 'flex-start', minHeight: touchTarget, justifyContent: 'center' },
   link: { color: colors.text, fontFamily: fonts.medium, fontSize: 14, textDecorationLine: 'underline' },
   footer: {
