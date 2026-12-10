@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react-native';
 
-import Index from '../index';
+import Index from '../../../app/index';
 
 const mockSession = jest.fn();
 const mockRedirect = jest.fn((_props: { href: string }) => null);
 jest.mock('expo-router', () => ({
   Redirect: (props: { href: string }) => mockRedirect(props),
 }));
-jest.mock('../../src/auth/SessionContext', () => ({ useSession: () => mockSession() }));
+jest.mock('../../auth/SessionContext', () => ({ useSession: () => mockSession() }));
 
 beforeEach(() => jest.clearAllMocks());
 

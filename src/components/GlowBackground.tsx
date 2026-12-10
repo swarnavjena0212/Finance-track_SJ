@@ -14,7 +14,10 @@ export function GlowBackground({ variant = 'default' }: Props) {
   const accentX = mirrored ? 0 : 100;
   const amberX = mirrored ? 100 : 0;
   return (
-    <View testID="glow-background" pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View testID="glow-background" pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <RadialGradient id={accentId} cx="50%" cy="50%" r="50%">

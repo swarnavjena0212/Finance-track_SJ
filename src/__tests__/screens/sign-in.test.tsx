@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { useReduceMotion } from '../../src/theme/motion';
-import { authService } from '../../src/services/auth';
-import SignIn from '../sign-in';
+import { useReduceMotion } from '../../theme/motion';
+import { authService } from '../../services/auth';
+import SignIn from '../../../app/sign-in';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -12,16 +12,16 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: unknown }) => children,
 }));
-jest.mock('../../src/auth/SessionContext', () => ({ useSession: () => ({ session: null }) }));
-jest.mock('../../src/services/auth', () => ({ authService: { sendOtp: jest.fn() } }));
-jest.mock('../../src/utils/haptics', () => ({ haptics: { tap: jest.fn() } }));
-jest.mock('../../src/theme/motion', () => {
-  const actual = jest.requireActual('../../src/theme/motion');
+jest.mock('../../auth/SessionContext', () => ({ useSession: () => ({ session: null }) }));
+jest.mock('../../services/auth', () => ({ authService: { sendOtp: jest.fn() } }));
+jest.mock('../../utils/haptics', () => ({ haptics: { tap: jest.fn() } }));
+jest.mock('../../theme/motion', () => {
+  const actual = jest.requireActual('../../theme/motion');
   return { ...actual, useReduceMotion: jest.fn(actual.useReduceMotion) };
 });
 
 const sendOtp = authService.sendOtp as jest.Mock;
-const { haptics } = jest.requireMock('../../src/utils/haptics');
+const { haptics } = jest.requireMock('../../utils/haptics');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -54,6 +54,16 @@ test('email happy path taps, then pushes verify with the same params', async () 
     params: { kind: 'email', value: 'name@gmail.com', resendAt: '42' },
   });
   expect(haptics.tap).toHaveBeenCalledTimes(1);
+});
+
+test('invalid email shows the error and does not tap or navigate', async () => {
+  await render(<SignIn />);
+  await fireEvent.press(screen.getByText('Email'));
+  await fireEvent.changeText(screen.getByLabelText('Email address'), 'nope');
+  await fireEvent.press(screen.getByText('Get OTP'));
+  expect(screen.getByText('Enter a full email, like name@gmail.com')).toBeTruthy();
+  expect(haptics.tap).not.toHaveBeenCalled();
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 test('renders with no entering animations under reduced motion', async () => {

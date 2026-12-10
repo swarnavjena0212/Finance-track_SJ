@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { useReduceMotion } from '../../theme/motion';
 import { GlassCard } from '../GlassCard';
@@ -49,12 +49,12 @@ const mockedHook = useReduceMotion as jest.Mock;
 
 test('GlowBackground renders and ignores touches', async () => {
   await render(<GlowBackground />);
-  expect(screen.getByTestId('glow-background').props.pointerEvents).toBe('none');
+  expect(screen.getByTestId('glow-background', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
 });
 
 test('GlowBackground mirrored variant renders', async () => {
   await render(<GlowBackground variant="mirrored" />);
-  expect(screen.getByTestId('glow-background').props.pointerEvents).toBe('none');
+  expect(screen.getByTestId('glow-background', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
 });
 
 test('GlassCard renders children', async () => {
@@ -80,6 +80,23 @@ test('Rise renders children immediately, with no entering animation, when reduce
   );
   expect(screen.getByText('hello')).toBeVisible();
   expect(withEntering()).toHaveLength(0);
+});
+
+test('Rise renders plain children on web, with no entering animation', async () => {
+  mockedHook.mockReturnValue(false);
+  const original = Platform.OS;
+  Platform.OS = 'web';
+  try {
+    await render(
+      <Rise index={2}>
+        <Text>hello</Text>
+      </Rise>,
+    );
+    expect(screen.getByText('hello')).toBeVisible();
+    expect(withEntering()).toHaveLength(0);
+  } finally {
+    Platform.OS = original;
+  }
 });
 
 test('Rise wraps children in an entering animation when motion is on', async () => {
