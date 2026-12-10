@@ -5,7 +5,8 @@ import { useReduceMotion } from '../../theme/motion';
 import { GlassCard } from '../GlassCard';
 import { GlowBackground } from '../GlowBackground';
 import { HeroCoin } from '../HeroCoin';
-import { Rise } from '../Rise';
+import { Rise, riseEntering } from '../Rise';
+import { motion } from '../../theme/motion';
 
 // Documented override (see jest.setup.js): wrap our hook in a jest.fn that defaults to the real one.
 jest.mock('../../theme/motion', () => {
@@ -20,6 +21,22 @@ jest.mock('@expo/vector-icons', () => {
   Ionicons.glyphMap = {};
   return { Ionicons };
 });
+
+type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
+
+/** Every rendered host node (depth-first) matching the predicate. */
+function findAll(predicate: (n: Node) => boolean): Node[] {
+  const out: Node[] = [];
+  const walk = (n: Node | string | null) => {
+    if (!n || typeof n === 'string') return;
+    if (predicate(n)) out.push(n);
+    n.children?.forEach(walk);
+  };
+  const tree = screen.toJSON() as Node | Node[] | null;
+  (Array.isArray(tree) ? tree : [tree]).forEach(walk);
+  return out;
+}
+const withEntering = () => findAll((n) => n.props.entering !== undefined);
 
 const mockedHook = useReduceMotion as jest.Mock;
 
@@ -42,7 +59,12 @@ test('GlassCard renders children', async () => {
   expect(screen.getByText('inside')).toBeTruthy();
 });
 
-test('Rise renders children immediately when reduce motion is on', async () => {
+test('riseEntering staggers by index and starts motion.rise px down', () => {
+  expect(riseEntering(0)).toEqual({ delay: 0, offset: motion.rise });
+  expect(riseEntering(3)).toEqual({ delay: 3 * motion.stagger, offset: motion.rise });
+});
+
+test('Rise renders children immediately, with no entering animation, when reduce motion is on', async () => {
   mockedHook.mockReturnValue(true);
   await render(
     <Rise index={3}>
@@ -50,9 +72,10 @@ test('Rise renders children immediately when reduce motion is on', async () => {
     </Rise>,
   );
   expect(screen.getByText('hello')).toBeVisible();
+  expect(withEntering()).toHaveLength(0);
 });
 
-test('Rise renders children when motion is on', async () => {
+test('Rise wraps children in an entering animation when motion is on', async () => {
   mockedHook.mockReturnValue(false);
   await render(
     <Rise index={1}>
@@ -60,6 +83,20 @@ test('Rise renders children when motion is on', async () => {
     </Rise>,
   );
   expect(screen.getByText('hello')).toBeTruthy();
+  expect(withEntering().length).toBeGreaterThan(0);
+});
+
+test('two HeroCoins use different gradient ids', async () => {
+  await render(
+    <>
+      <HeroCoin />
+      <HeroCoin />
+    </>,
+  );
+  const ids = findAll((n) => n.type === 'RNSVGRadialGradient').map((g) => g.props.name ?? g.props.id);
+  expect(ids).toHaveLength(2);
+  expect(new Set(ids).size).toBe(2);
+  ids.forEach((id) => expect(id).toMatch(/^[a-zA-Z0-9_-]+$/));
 });
 
 test('HeroCoin hides its chips from screen readers', async () => {

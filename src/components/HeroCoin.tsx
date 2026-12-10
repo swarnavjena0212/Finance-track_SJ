@@ -15,6 +15,7 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop, Text as SvgTex
 import { useReduceMotion } from '../theme/motion';
 import { colors, fonts } from '../theme/tokens';
 import { GlassCard } from './GlassCard';
+import { useSvgId } from './useSvgId';
 
 type Props = { size?: number; showChips?: boolean; pulse?: boolean };
 
@@ -29,6 +30,8 @@ const chips: { label: string; icon: IconName; style: object }[] = [
 /** Decorative amber coin with optional floating glass chips. Hidden from screen readers. */
 export function HeroCoin({ size = 160, showChips = false, pulse = false }: Props) {
   const reduce = useReduceMotion();
+  const fillId = useSvgId('coinFill');
+  const rimId = useSvgId('coinRim');
   const phase = useSharedValue(0);
 
   useEffect(() => {
@@ -62,17 +65,17 @@ export function HeroCoin({ size = 160, showChips = false, pulse = false }: Props
       <Animated.View style={pulseStyle}>
         <Svg width={size} height={size} viewBox="0 0 100 100">
           <Defs>
-            <RadialGradient id="coinFill" cx="35%" cy="30%" r="80%">
+            <RadialGradient id={fillId} cx="35%" cy="30%" r="80%">
               <Stop offset="0" stopColor={colors.accentEnd} />
               <Stop offset="1" stopColor={colors.accent} />
             </RadialGradient>
-            <LinearGradient id="coinRim" x1="0" y1="0" x2="1" y2="1">
+            <LinearGradient id={rimId} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor="#FFD28A" />
               <Stop offset="1" stopColor={colors.accent} />
             </LinearGradient>
           </Defs>
-          <Circle cx={50} cy={50} r={48} fill="url(#coinRim)" />
-          <Circle cx={50} cy={50} r={41} fill="url(#coinFill)" />
+          <Circle cx={50} cy={50} r={48} fill={`url(#${rimId})`} />
+          <Circle cx={50} cy={50} r={41} fill={`url(#${fillId})`} />
           <SvgText
             x={50}
             y={65}
