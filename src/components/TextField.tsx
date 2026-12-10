@@ -1,4 +1,13 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { motion, useReduceMotion } from '../theme/motion';
 
 import { colors, fonts, radius, spacing, touchTarget } from '../theme/tokens';
 import { ErrorLine } from './ErrorLine';
@@ -26,10 +35,25 @@ export function TextField({
   autoComplete,
   textContentType,
 }: Props) {
+  const reduce = useReduceMotion();
+  const [focused, setFocused] = useState(false);
+  const focus = useSharedValue(0);
+
+  useEffect(() => {
+    const next = focused ? 1 : 0;
+    focus.value = reduce ? next : withTiming(next, { duration: motion.quick });
+  }, [focus, focused, reduce]);
+
+  // Error wins over focus: its border is a static style, applied after the animated one.
+  const focusStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(focus.value, [0, 1], [colors.glassBorder, colors.accent]),
+    shadowOpacity: focus.value * 0.35,
+  }));
+
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.field, error ? styles.fieldError : null]}>
+      <Animated.View style={[styles.field, error ? styles.fieldError : focusStyle]}>
         {prefix ? (
           <View style={styles.prefix}>
             <Text style={styles.prefixText}>{prefix}</Text>
@@ -39,7 +63,10 @@ export function TextField({
           style={styles.input}
           value={value}
           onChangeText={onChangeText}
-          onBlur={onBlur}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
           keyboardType={keyboardType}
           autoComplete={autoComplete}
           textContentType={textContentType}
@@ -48,8 +75,9 @@ export function TextField({
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
           selectionColor={colors.text}
+          onFocus={() => setFocused(true)}
         />
-      </View>
+      </Animated.View>
       {error ? <ErrorLine message={error} /> : null}
     </View>
   );
@@ -62,20 +90,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: touchTarget,
-    backgroundColor: colors.card,
+    backgroundColor: colors.glass,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderColor: colors.glassBorder,
+    borderRadius: radius.card,
+    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 12,
+    shadowOpacity: 0,
   },
-  fieldError: { borderColor: colors.error },
+  fieldError: { borderColor: colors.error, shadowOpacity: 0 },
   prefix: {
     alignSelf: 'stretch',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRightWidth: 1,
-    borderRightColor: colors.border,
+    borderRightColor: colors.glassBorder,
   },
-  prefixText: { color: colors.text, fontFamily: fonts.regular, fontSize: 16 },
+  prefixText: { color: colors.text, fontFamily: fonts.regular, fontSize: 16, fontVariant: ['tabular-nums'] },
   input: {
     flex: 1,
     minHeight: touchTarget,
@@ -83,5 +115,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fonts.regular,
     fontSize: 16,
+    fontVariant: ['tabular-nums'],
   },
 });

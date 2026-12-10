@@ -29,14 +29,6 @@ jest.mock('react-native-reanimated', () => {
   return { ...actual, FadeInDown: builder };
 });
 
-// expo-asset is not installed, so the real icon set cannot load under Jest; render a plain stub.
-jest.mock('@expo/vector-icons', () => {
-  const { Text } = require('react-native');
-  const Ionicons = ({ name }: { name: string }) => <Text>{name}</Text>;
-  Ionicons.glyphMap = {};
-  return { Ionicons };
-});
-
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 
 /** Every rendered host node (depth-first) matching the predicate. */
