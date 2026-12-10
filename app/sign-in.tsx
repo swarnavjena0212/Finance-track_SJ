@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
   },
   main: { gap: spacing.xl },
-  hero: { alignSelf: 'center', paddingHorizontal: 84 },
+  hero: { alignSelf: 'center' },
   heading: { gap: spacing.sm },
   title: {
     color: colors.text,

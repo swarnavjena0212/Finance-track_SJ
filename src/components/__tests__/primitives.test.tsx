@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import { useReduceMotion } from '../../theme/motion';
 import { GlassCard } from '../GlassCard';
 import { GlowBackground } from '../GlowBackground';
-import { HeroCoin, chipOffsets } from '../HeroCoin';
+import { HeroCoin, heroFootprint } from '../HeroCoin';
 import { Rise, riseEntering } from '../Rise';
 import { motion } from '../../theme/motion';
 
@@ -150,17 +150,26 @@ test('HeroCoin renders with pulse under reduced motion', async () => {
   expect(screen.getByTestId('hero-coin', { includeHiddenElements: true })).toBeTruthy();
 });
 
-test('hero chips sit around the coin, outside its central 60%', () => {
-  const size = 120;
-  const chipW = 100;
-  const chipH = 28;
+test.each([120, 96])('rendered hero chips stay outside the coin centre at size %i', async (size) => {
+  await render(<HeroCoin size={size} showChips />);
   const centre = size / 2;
   const inner = size * 0.3;
-  for (const o of chipOffsets(size) as { top?: number; bottom?: number; left?: number; right?: number }[]) {
-    const left = o.left ?? size - (o.right as number) - chipW;
-    const top = o.top ?? size - (o.bottom as number) - chipH;
-    const dx = Math.max(left - centre, 0, centre - (left + chipW));
-    const dy = Math.max(top - centre, 0, centre - (top + chipH));
+  const labels = ['Food ₹240', 'Bills ₹999', 'Travel ₹120'];
+  for (const label of labels) {
+    const chip = screen.getByText(label, { includeHiddenElements: true }).parent as unknown as Node;
+    const style = StyleSheet.flatten(chip.props.style as object) as Record<string, number>;
+    const left = style.left ?? size - style.right - style.width;
+    const top = style.top ?? size - style.bottom - style.height;
+    const dx = Math.max(left - centre, 0, centre - (left + style.width));
+    const dy = Math.max(top - centre, 0, centre - (top + style.height));
     expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(inner);
   }
+});
+
+test('hero footprint contains the coin and every chip', () => {
+  const size = 120;
+  const { width, coinLeft } = heroFootprint(size, true);
+  expect(coinLeft).toBeGreaterThan(0);
+  expect(width).toBeGreaterThanOrEqual(coinLeft + size);
+  expect(heroFootprint(size, false)).toEqual({ width: size, coinLeft: 0 });
 });
