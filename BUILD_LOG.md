@@ -117,12 +117,13 @@ Observed by the controller in the web preview (phone-sized viewport, Email tab, 
 - ✅ Sign-in screen layout at 360 x 640: chips around the coin, `₹` clear, trust badge and terms line visible, Email tab selected with the indicator sliding. At 320 x 568 nothing overflowed.
 - ✅ Code screen layout; a wrong code gives red boxes and "That code doesn't match. Try again."
 - ✅ A correct code shows the spinner and then lands on Home; the home layout matches the mockup.
+- ✅ Reloading while signed in (observed later on 2026-12-10, after PR #1 was opened): reopening the preview went straight to Home, still "Signed in as test@example.com". This is the web path (the session in browser storage), not SecureStore on a phone.
+- ✅ Log out (same check): tapping Log out on Home went back to the sign-in screen, and signing in again with the Email tab reached the code screen.
 
 Not verified, and why:
 - ⚠️ Anything on a real Android phone or in Expo Go: look, fonts, layout with the keyboard open (360 x 640), the `₹` glyph in Plus Jakarta Sans 800 in SVG text, the tab indicator's first frame.
 - ⚠️ Animation smoothness and the animations themselves: entrances run nowhere we have looked (web skips them), and no observation records the digit pop, the shake motion, the success tick pop, the launch pulse or the focus glow.
 - ⚠️ Haptics: web has none; the tests use a mock.
-- ⚠️ Log out back to sign-in, and reloading the preview while signed in: the ledger does not record that these were observed (a screen test covers log out; neither was looked at).
 - ⚠️ The phone-number path end to end: blocked while the owner's `isValidIndianMobile` exercise is a stub.
 - ⚠️ The launch screen in the browser: the ledger records no observation.
 - ⚠️ The Phase 1 phone-only items (hardware Back, SMS autofill, paste, reopen stays signed in) are still not verified.
