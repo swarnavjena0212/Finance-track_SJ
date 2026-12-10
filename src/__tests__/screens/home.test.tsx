@@ -11,14 +11,33 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: unknown }) => children,
 }));
 const mockSignOut = jest.fn();
+const mockSession: { current: unknown } = {
+  current: { target: { kind: 'email', value: 'name@gmail.com' } },
+};
 jest.mock('../../auth/SessionContext', () => ({
   useSession: () => ({
-    session: { target: { kind: 'email', value: 'name@gmail.com' } },
+    session: mockSession.current,
     signOut: mockSignOut,
   }),
 }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSession.current = { target: { kind: 'email', value: 'name@gmail.com' } };
+});
+
+test('email avatar shows the uppercase first letter', async () => {
+  await render(<Home />);
+  expect(screen.getByText('N')).toBeTruthy();
+});
+
+test('phone avatar shows the first digit, not the plus sign', async () => {
+  mockSession.current = { target: { kind: 'phone', value: '9876543210' } };
+  await render(<Home />);
+  expect(screen.getByLabelText('Signed in as +91 98765 43210')).toBeTruthy();
+  expect(screen.getByText('9')).toBeTruthy();
+  expect(screen.queryByText('+')).toBeNull();
+});
 
 test('shows the welcome copy, the signed-in card and the coming-next card', async () => {
   await render(<Home />);

@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSession } from '../src/auth/SessionContext';
-import { formatTarget } from '../src/auth/validation';
+import { formatTarget, type AuthTarget } from '../src/auth/validation';
 import { GlassCard } from '../src/components/GlassCard';
 import { GlowBackground } from '../src/components/GlowBackground';
 import { PrimaryButton } from '../src/components/PrimaryButton';
@@ -14,6 +14,13 @@ import { Rise } from '../src/components/Rise';
 import { colors, fonts, radius, spacing } from '../src/theme/tokens';
 
 const AVATAR = 48;
+
+// Digit for a phone (first digit of the national number), uppercase letter for an email.
+function avatarGlyph(t: AuthTarget): string {
+  if (t.kind === 'email') return t.value.charAt(0).toUpperCase();
+  const digits = t.value.replace(/\D/g, '');
+  return digits.slice(-10).charAt(0);
+}
 
 export default function Home() {
   const router = useRouter();
@@ -64,7 +71,7 @@ export default function Home() {
                   end={{ x: 1, y: 1 }}
                   style={styles.avatar}
                 >
-                  <Text style={styles.avatarText}>{target.charAt(0).toUpperCase()}</Text>
+                  <Text style={styles.avatarText}>{avatarGlyph(session.target)}</Text>
                 </LinearGradient>
                 <View style={styles.cardText}>
                   <Text style={styles.label}>Signed in as</Text>

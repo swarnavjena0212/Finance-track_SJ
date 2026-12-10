@@ -152,3 +152,22 @@ test('typing 6 digits quickly submits exactly once', async () => {
   expect(mockSignIn).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledTimes(1);
 });
+
+test('success arriving after unmount navigates once with no tick timer or success haptic', async () => {
+  let release: (v: unknown) => void = () => {};
+  mockSignIn.mockReturnValue(new Promise((r) => (release = r)));
+  const view = await render(<Verify />);
+  await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+  // Not awaited: act() would wait for the pending signIn, which only resolves below.
+  const pressed = fireEvent.press(screen.getByText('Verify'));
+  await view.unmount();
+  release({ ok: true });
+  await pressed;
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenCalledWith('/home');
+  expect(haptics.success).not.toHaveBeenCalled();
+  await act(async () => {
+    jest.advanceTimersByTime(2000);
+  });
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+});

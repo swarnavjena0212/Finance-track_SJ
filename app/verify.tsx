@@ -66,6 +66,7 @@ export default function Verify() {
   const [succeeded, setSucceeded] = useState(false);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const done = useRef(false);
+  const mounted = useRef(true);
   const [resendAt, setResendAt] = useState(() => Number(params.resendAt) || Date.now());
   const [now, setNow] = useState(() => Date.now());
   // One flag for both actions: a double-tap, or Verify during Resend, returns early.
@@ -86,6 +87,7 @@ export default function Verify() {
   // Cancel a pending post-success navigation if the screen goes away first.
   useEffect(
     () => () => {
+      mounted.current = false;
       if (successTimer.current) clearTimeout(successTimer.current);
     },
     [],
@@ -125,6 +127,12 @@ export default function Verify() {
       const result = await signIn(target, code);
       if (result.ok) {
         // Stay busy through the pause so taps can't double-submit or double-navigate.
+        if (!mounted.current) {
+          // Screen is gone (user went Back mid-request): navigate straight away, as before.
+          if (router.canDismiss()) router.dismissAll();
+          router.replace('/home');
+          return;
+        }
         done.current = true;
         setSucceeded(true);
         haptics.success();
