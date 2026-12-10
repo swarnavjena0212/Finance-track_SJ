@@ -358,7 +358,7 @@ export const colors = {
 
 - Old keys kept: `card`, `border`, `primary`, `cta`, `onCta`, plus `radius.md` and `radius.lg`. New keys: `glass`, `glassStrong`, `glassBorder`, `accent`, `accentEnd`, `accentText`, `onAccent`, `success`, `radius.card`, `radius.pill`, and the font keys `display` and `displayBold`.
 - Cost (retrospective, our observation): several keys now hold the same value (`primary`, `cta` and `accent` are all `#F97316`), and old names like `cta` no longer say what they mean. Nothing has been cleaned up and no decision about it is recorded.
-- Contrast, computed with `src/theme/contrast.ts` against the background `#120D0A`: white 19.3:1, muted `#B8A89A` 8.4:1, accentText `#FB923C` 8.5:1, error `#F87171` 7.0:1; `onAccent` `#1C0D02` on `#F97316` 6.8:1 and on `#F59E0B` 8.8:1. All pass 4.5:1, and `src/theme/__tests__/contrast.test.ts` asserts that for these pairs. (The design doc quotes slightly different approximate figures; these are the computed ones.) Text on glass cards sits on a slightly lighter surface; that exact case is not computed (the glass colour is translucent).
+- Contrast, computed with `src/theme/contrast.ts` against the background `#120D0A`: white 19.3:1, muted `#B8A89A` 8.4:1, accentText `#FB923C` 8.5:1, error `#F87171` 7.0:1; `onAccent` `#1C0D02` on `#F97316` 6.8:1 and on `#F59E0B` 8.8:1. All pass 4.5:1, and `src/theme/__tests__/contrast.test.ts` asserts that for these pairs. That test checks literal hex values, not `colors.*`, so a change to `tokens.ts` would not be caught by it. (The design doc's figure of about 7.6:1 for `onAccent` was wrong; the measured value on `#F97316` is 6.76:1.) Text on glass cards sits on a slightly lighter surface; that exact case is not computed (the glass colour is translucent).
 
 ---
 

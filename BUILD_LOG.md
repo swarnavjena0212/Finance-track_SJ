@@ -109,7 +109,7 @@ A leftover scaffold folder `D:/scaffold-tmp` from Task 1 was not deleted automat
 
 Baseline before this phase: 49 tests, 48 pass, 1 fails (the owner's `isValidIndianMobile` stub). Totals as last stated in each task report (passes plus the 1 stub failure): Task 1 62, Task 2 70 (first report), Task 3 84, Task 4 93, Task 5 99 (first report; later rounds only said "1 failure, the stub"), Task 6 117.
 
-At 591e16b, run again for this entry: **15 suites, 117 tests, 116 pass, 1 fails** (the `isValidIndianMobile` stub case, by design). Screen tests: 20 of 20 pass (home 4, launch 2, sign-in 5, code screen 9). `npx tsc --noEmit` clean at the last gate. `verify.test.tsx` passed 9 of 9 under four shuffled orders (seeds 1, 42, 777, 2026) in the controller's gate. Web export succeeded at each task (output deleted). Caveat: Reanimated is replaced by its mock under Jest, so tests show configuration, not how motion looks.
+At 591e16b, run again for this entry: **15 suites, 117 tests, 116 pass, 1 fails** (the `isValidIndianMobile` stub case, by design). Screen tests: 20 of 20 pass (split home 4, launch 2, sign-in 5, code screen 9, counted from the test files in my own run at 591e16b). `npx tsc --noEmit` clean at the last gate. `verify.test.tsx` passed 9 of 9 under four shuffled orders (seeds 1, 42, 777, 2026) in the controller's gate. Each task's implementer reported a successful web export (task reports 1–6); not re-run by the controller. Caveat: Reanimated is replaced by its mock under Jest, so tests show configuration, not how motion looks.
 
 ### Verified and not verified
 

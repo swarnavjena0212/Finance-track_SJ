@@ -155,7 +155,7 @@ Same rules as above: an alternative is **considered** only if it was actually di
 
 **Context.** The owner gave two reference designs: a dark food-ordering app with a warm orange glow and a light pastel grocery app. ADR-005's blue-and-green dark theme was functional but flat.
 
-**Decision.** A warm dark palette in the same token file (`src/theme/tokens.ts`): background `#120D0A`, accent `#F97316` with `#F59E0B` as the gradient end, `#FB923C` for accent text, `#1C0D02` for text on orange, muted `#B8A89A`, error `#F87171`, success `#34D399`, and translucent "glass" fills (`rgba(255,255,255,0.06)` and `0.10`) with a `rgba(255,255,255,0.14)` border. Radii: field and card 20, pill 999. Fonts: Plus Jakarta Sans 700/800 for headlines, button labels and the brand name; Inter for everything else; digits use tabular figures. The old token names were kept and given the new values.
+**Decision.** A warm dark palette in the same token file (`src/theme/tokens.ts`): background `#120D0A`, accent `#F97316` with `#F59E0B` as the gradient end, `#FB923C` for accent text, `#1C0D02` for text on orange, muted `#B8A89A`, error `#F87171`, success `#34D399`, and translucent "glass" fills (`rgba(255,255,255,0.06)` and `0.10`) with a `rgba(255,255,255,0.14)` border. Radii: text field and glass card 20 (`radius.card`), pill 999; the individual code boxes use 14 (a literal in `OtpInput.tsx`, not a token). Fonts: Plus Jakarta Sans 700/800 for headlines, button labels and the brand name; Inter for everything else; digits use tabular figures. The old token names were kept and given the new values.
 
 Recorded calls inside this decision (made by the assistant, marked for the owner in the design):
 - **Glass without real blur.** Glass is a translucent fill plus a 1 px light border. Reason given: the only thing behind the cards is the smooth glow, so a blur would look almost the same, and blur on Android in Expo Go is unreliable and costly.
@@ -164,7 +164,7 @@ Recorded calls inside this decision (made by the assistant, marked for the owner
 **Alternatives.**
 - Light and fresh (the pastel grocery direction): considered. Dark-warm and light-fresh were shown side by side; the owner chose dark-warm.
 - Real blur (for example `expo-blur`): exists, not evaluated beyond the reason above.
-- Other palettes and font pairings: exist, not evaluated. The font pairing was the assistant's call after the owner asked for "more premium and easily readable"; it is shown in the updated mockup (`docs/design/warm-glass-mockup.png`).
+- Other palettes and font pairings: exist, not evaluated. The font pairing was the assistant's call after the owner asked for "more premium and easily readable"; the updated mockup (`docs/design/warm-glass-mockup.png`) states it in its caption (headlines Plus Jakarta Sans, text and numbers Inter).
 
 **Consequences.**
 - Good: one file still controls the look; contrast was computed (all text pairs at least 4.5:1; see the handbook note) and is asserted by `src/theme/__tests__/contrast.test.ts` for the main pairs.

@@ -60,7 +60,7 @@ Type those 6 digits on the code screen. A code expires after 5 minutes. You can 
 ## Test
 
 ```bash
-npm test            # unit tests (Jest): 5 suites, 47 tests at the end of Phase 1
+npm test            # unit tests (Jest): 15 suites, 117 tests at the end of Phase 2, one failing by design while `isValidIndianMobile` is a stub
 npx tsc --noEmit    # type check, should print nothing
 ```
 
