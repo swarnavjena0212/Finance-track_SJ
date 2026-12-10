@@ -14,6 +14,21 @@ jest.mock('../../theme/motion', () => {
   return { ...actual, useReduceMotion: jest.fn(actual.useReduceMotion) };
 });
 
+// Reanimated's Jest mock builders are no-ops, so record the entering chain Rise actually builds.
+const mockCalls: Record<string, unknown[]> = {};
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated/mock');
+  const record = (name: string) => (builder: object) => (...args: unknown[]) => {
+    mockCalls[name] = args;
+    return builder;
+  };
+  const builder: Record<string, unknown> = { __recorded: true };
+  for (const name of ['duration', 'delay', 'easing', 'withInitialValues']) {
+    builder[name] = record(name)(builder);
+  }
+  return { ...actual, FadeInDown: builder };
+});
+
 // expo-asset is not installed, so the real icon set cannot load under Jest; render a plain stub.
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
@@ -84,6 +99,19 @@ test('Rise wraps children in an entering animation when motion is on', async () 
   );
   expect(screen.getByText('hello')).toBeTruthy();
   expect(withEntering().length).toBeGreaterThan(0);
+});
+
+test('Rise builds its entering config from the index: delay, duration and initial rise offset', async () => {
+  mockedHook.mockReturnValue(false);
+  Object.keys(mockCalls).forEach((k) => delete mockCalls[k]);
+  await render(
+    <Rise index={3}>
+      <Text>hello</Text>
+    </Rise>,
+  );
+  expect(mockCalls.delay).toEqual([3 * motion.stagger]);
+  expect(mockCalls.duration).toEqual([motion.enter]);
+  expect(mockCalls.withInitialValues).toEqual([{ transform: [{ translateY: motion.rise }] }]);
 });
 
 test('two HeroCoins use different gradient ids', async () => {
