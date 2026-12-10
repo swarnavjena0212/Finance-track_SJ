@@ -1,6 +1,6 @@
 # Warm glass UI — design
 
-Date: 2026-12-10 · Status: draft for approval · Builds on: `2026-12-09-auth-screens-design.md`
+Date: 2026-12-10 · Status: approved by the owner 2026-12-10 (mockup: docs/design/warm-glass-mockup.png) · Builds on: `2026-12-09-auth-screens-design.md`
 
 ## Intent and why
 
