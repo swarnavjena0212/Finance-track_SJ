@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UPI Tracker — warm glass mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0B0806;font-family:'Inter',sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;color:#fff;padding:48px 40px 56px;
+  background-image:radial-gradient(600px 400px at 15% 0%,rgba(249,115,22,.18),transparent 70%),radial-gradient(700px 500px at 90% 100%,rgba(245,158,11,.12),transparent 70%)}
+h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:30px;font-weight:800;letter-spacing:-.5px;text-align:center}
+h1 span{color:#FB923C}
+.lead{color:#B8A89A;text-align:center;margin:8px 0 36px;font-size:15px}
+.row{display:flex;gap:34px;justify-content:center}
+.col{display:flex;flex-direction:column;align-items:center;gap:14px}
+.cap{font-size:15px;font-weight:500}
+.cap small{display:block;color:#B8A89A;font-weight:400;font-size:13px;text-align:center;margin-top:2px}
+.ph{width:300px;height:620px;border-radius:44px;background:#120D0A;position:relative;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 8px #1D1714}
+.glow1{position:absolute;width:420px;height:420px;top:-170px;right:-190px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.55),rgba(249,115,22,0) 65%)}
+.glow2{position:absolute;width:360px;height:360px;bottom:-140px;left:-170px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.32),rgba(245,158,11,0) 65%)}
+.status{position:absolute;top:0;left:0;right:0;height:40px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:13px;font-weight:500;z-index:3}
+.status i{font-size:15px;margin-left:4px}
+.home-ind{position:absolute;bottom:9px;left:50%;width:110px;height:4px;border-radius:2px;background:rgba(255,255,255,.55);transform:translateX(-50%);z-index:3}
+.scr{position:absolute;inset:0;padding:54px 22px 30px;display:flex;flex-direction:column;gap:14px;z-index:2}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mut{color:#B8A89A}
+.acc{color:#FB923C}
+.h{font-family:"Plus Jakarta Sans",sans-serif;font-size:29px;font-weight:800;line-height:1.1;letter-spacing:-.6px}
+.cta{font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:.1px;height:52px;border-radius:999px;background:linear-gradient(90deg,#F97316,#F59E0B);color:#1C0D02;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 22px;font-weight:700;font-size:15px;box-shadow:0 10px 28px rgba(249,115,22,.35)}
+.cta b{width:40px;height:40px;border-radius:50%;background:#1C0D02;color:#FDBA74;display:flex;align-items:center;justify-content:center;font-size:19px}
+.coin{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:700;font-family:"Inter",sans-serif;color:#5A2E03;
+  background:radial-gradient(circle at 32% 28%,#FFE7A3,#FBBF24 42%,#D97706 100%);box-shadow:0 0 0 6px rgba(251,191,36,.18),0 18px 50px rgba(249,115,22,.55),inset 0 -6px 14px rgba(146,64,14,.45)}
+.chip{position:absolute;border-radius:14px;padding:7px 11px;font-size:12px;font-weight:500;display:flex;gap:6px;align-items:center}
+.chip i{font-size:15px;color:#FB923C}
+.label{font-size:13px;font-weight:500;margin-bottom:-6px}
+.field{height:52px;border-radius:18px;display:flex;align-items:center;padding:0 16px;font-size:15px;gap:12px}
+.tabs{position:relative;height:46px;border-radius:999px;display:flex;padding:4px}
+.tabs .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#F97316;box-shadow:0 6px 18px rgba(249,115,22,.4)}
+.tabs div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;font-size:14px;font-weight:500}
+.box{flex:1;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
+.pill{border-radius:999px;padding:7px 12px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.back{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px}
+</style>
+</head>
+<body>
+<h1>Track every <span>rupee</span> — warm glass design</h1>
+<p class="lead">Headlines: Plus Jakarta Sans · Text and numbers: Inter. Dark background, soft orange glow, frosted glass cards, pill buttons. Mockup for approval; numbers in the illustration are made up.</p>
+<div class="row">
+
+<div class="col">
+<div class="ph"><div class="glow1"></div><div class="glow2"></div>
+<div class="status"><span>9:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+<div class="scr" style="align-items:center;justify-content:center;gap:22px">
+<div class="coin" style="box-shadow:0 0 0 14px rgba(251,191,36,.10),0 0 0 28px rgba(251,191,36,.05),0 18px 60px rgba(249,115,22,.6),inset 0 -6px 14px rgba(146,64,14,.45)">₹</div>
+<div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;font-weight:800;letter-spacing:-.4px">UPI <span class="acc">Tracker</span></div>
+<div class="mut" style="font-size:13px">Opening your account…</div>
+</div><div class="home-ind"></div></div>
+<div class="cap">1 · Launch<small>Coin pulses while the session loads</small></div>
+</div>
+
+<div class="col">
+<div class="ph"><div class="glow1"></div><div class="glow2"></div>
+<div class="status"><span>9:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+<div class="scr">
+<div style="position:relative;height:150px;display:flex;align-items:center;justify-content:center">
+<div class="coin">₹</div>
+<div class="chip glass" style="top:0;left:-6px"><i class="ti ti-tools-kitchen-2"></i>Food ₹240</div>
+<div class="chip glass" style="top:58px;right:-2px"><i class="ti ti-bolt"></i>Bills ₹999</div>
+<div class="chip glass" style="bottom:2px;left:18px"><i class="ti ti-bus"></i>Travel ₹120</div>
+</div>
+<div class="h">Track every<br><span class="acc">rupee</span></div>
+<div class="mut" style="font-size:14px;margin-top:-6px">All your UPI apps, one clear picture.</div>
+<div class="tabs glass"><div class="ind"></div><div style="color:#1C0D02"><i class="ti ti-device-mobile"></i>Phone</div><div class="mut"><i class="ti ti-mail"></i>Email</div></div>
+<div class="label">Mobile number</div>
+<div class="field glass" style="border-color:#F97316;box-shadow:0 0 0 4px rgba(249,115,22,.15)"><span class="mut">+91</span><span style="width:1px;height:22px;background:rgba(255,255,255,.16)"></span>98765 43210</div>
+<div class="cta">Get OTP<b><i class="ti ti-arrow-right"></i></b></div>
+<div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div class="pill glass"><i class="ti ti-shield-lock acc"></i>No password needed — sign in with a one-time code</div>
+<div class="mut" style="font-size:11px">By continuing you agree to the Terms and Privacy policy</div>
+</div>
+</div><div class="home-ind"></div></div>
+<div class="cap">2 · Sign in<small>Pill switch slides, field glows on focus</small></div>
+</div>
+
+<div class="col">
+<div class="ph"><div class="glow1"></div><div class="glow2"></div>
+<div class="status"><span>9:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+<div class="scr">
+<div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500"><div class="back glass"><i class="ti ti-arrow-left"></i></div>Change number</div>
+<div class="h" style="margin-top:14px">Enter the<br><span class="acc">code</span></div>
+<div class="mut" style="font-size:14px;margin-top:-6px">Sent to +91 98765 43210</div>
+<div style="display:flex;gap:7px;margin-top:6px">
+<div class="box glass">3</div><div class="box glass">3</div><div class="box glass">3</div><div class="box glass">9</div>
+<div class="box" style="background:rgba(249,115,22,.14);border:1.5px solid #F97316;box-shadow:0 0 18px rgba(249,115,22,.35);transform:scale(1.06)">4</div>
+<div class="box glass"></div>
+</div>
+<div><span class="pill glass"><i class="ti ti-clock acc"></i><span class="mut">Resend code in 0:29</span></span></div>
+<div class="cta" style="margin-top:4px">Verify<b><i class="ti ti-arrow-right"></i></b></div>
+<div class="mut" style="margin-top:auto;text-align:center;font-size:12px">Code expires in 5 minutes</div>
+</div><div class="home-ind"></div></div>
+<div class="cap">3 · Enter code<small>Digits pop in; a wrong code shakes the row</small></div>
+</div>
+
+<div class="col">
+<div class="ph"><div class="glow1" style="right:auto;left:-190px"></div><div class="glow2" style="left:auto;right:-170px"></div>
+<div class="status"><span>9:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+<div class="scr">
+<div class="mut" style="font-size:14px">Welcome in</div>
+<div class="h" style="margin-top:-8px">Your money,<br><span class="acc">in focus</span></div>
+<div class="glass" style="border-radius:24px;padding:16px;display:flex;gap:14px;align-items:center;margin-top:6px">
+<div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#F97316,#F59E0B);color:#1C0D02;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px">9</div>
+<div><div class="mut" style="font-size:12px">Signed in as</div><div style="font-size:15px;font-weight:500;white-space:nowrap">+91 98765 43210</div></div>
+<i class="ti ti-circle-check" style="margin-left:auto;color:#34D399;font-size:22px"></i>
+</div>
+<div class="glass" style="border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div class="acc" style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500"><i class="ti ti-chart-donut" style="font-size:18px"></i>Coming next</div>
+<div style="font-size:16px;font-weight:500">Your spending at a glance</div>
+<div class="mut" style="font-size:12.5px;line-height:1.5">Charts by app and category arrive in the next update.</div>
+<div style="display:flex;gap:6px;margin-top:4px">
+<span style="height:6px;flex:3;border-radius:3px;background:#F97316"></span><span style="height:6px;flex:2;border-radius:3px;background:#F59E0B"></span><span style="height:6px;flex:1;border-radius:3px;background:rgba(255,255,255,.2)"></span>
+</div>
+</div>
+<div class="glass" style="margin-top:auto;height:50px;border-radius:999px;display:flex;gap:8px;justify-content:center;align-items:center;font-weight:500;font-size:15px"><i class="ti ti-logout"></i>Log out</div>
+</div><div class="home-ind"></div></div>
+<div class="cap">4 · Home<small>Profile card and an honest "coming next" card</small></div>
+</div>
+
+</div>
+</body>
+</html>
