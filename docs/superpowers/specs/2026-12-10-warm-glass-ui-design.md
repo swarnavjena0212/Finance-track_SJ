@@ -65,7 +65,11 @@ Direction: dark warm glow (A) over light and fresh (B), **chosen by the owner** 
 | error | `#F87171` | errors (unchanged) |
 | success | `#34D399` | success tick |
 
-Radii grow: field/card 20, pill 999. Spacing scale unchanged. Font: IBM Plex Sans stays; add the 700 weight for the headline only (my call: references use heavy headlines).
+Radii grow: field/card 20, pill 999. Spacing scale unchanged. Fonts (owner asked for "more premium and easily readable", 2026-12-10; pairing is my call, shown in the updated mockup):
+- **Headlines, button labels, brand name:** Plus Jakarta Sans 700/800, tight letter-spacing (about −0.5) — geometric and premium, like the references.
+- **Everything else (body, labels, fields, numbers):** Inter 400/500/600 — built for screens, very readable at small sizes, includes the ₹ sign.
+- Digits (code boxes, countdown, phone numbers, amounts) use tabular figures so they don't jump as they change.
+- IBM Plex Sans is removed.
 
 ### Background glow
 

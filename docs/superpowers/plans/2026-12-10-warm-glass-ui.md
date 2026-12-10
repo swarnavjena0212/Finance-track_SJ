@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the existing token names in `src/theme/tokens.ts` but remap their values to the warm palette (so every file recolours at once), then add new tokens. New visual primitives (glow, glass card, entrance wrapper, coin illustration) live in `src/components/`, motion constants and the reduced-motion hook in `src/theme/motion.ts`, haptics in `src/utils/haptics.ts`. Existing components are restyled in place with identical props and accessibility; screens swap in the new pieces. `src/auth/**` and `src/services/**` are not touched.
 
-**Tech Stack:** Expo SDK ~58, Expo Router, React Native 0.88, TypeScript strict, react-native-reanimated (+ worklets if required), react-native-svg, expo-linear-gradient, expo-haptics, Jest (jest-expo) + @testing-library/react-native.
+**Tech Stack:** Expo SDK ~58, @expo-google-fonts/inter + @expo-google-fonts/plus-jakarta-sans, Expo Router, React Native 0.88, TypeScript strict, react-native-reanimated (+ worklets if required), react-native-svg, expo-linear-gradient, expo-haptics, Jest (jest-expo) + @testing-library/react-native.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-warm-glass-ui-design.md` (mockup: `docs/design/warm-glass-mockup.png`)
 
@@ -18,7 +18,8 @@
 - Do not modify anything under `src/auth/**` or `src/services/**`.
 - Every existing user-visible string and accessibility label stays exactly as it is (e.g. "Track every rupee", "All your UPI apps, one clear picture.", "Mobile number", "Email address", "Get OTP", "Verify", "Change number", "Change email", "Enter the code", "Resend code", "Code expires in 5 minutes", "Log out", "By continuing you agree to the Terms and Privacy policy", "6-digit code", all error messages). New text is additive only.
 - Palette (exact): background `#120D0A`, glass `rgba(255,255,255,0.06)`, glassStrong `rgba(255,255,255,0.10)`, glassBorder `rgba(255,255,255,0.14)`, accent `#F97316`, accentEnd `#F59E0B`, accentText `#FB923C`, onAccent `#1C0D02`, text `#FFFFFF`, muted `#B8A89A`, error `#F87171`, success `#34D399`.
-- Radii: field/card 20, pill 999. Spacing scale unchanged. Font IBM Plex Sans; 700 weight for headlines only.
+- Radii: field/card 20, pill 999. Spacing scale unchanged.
+- Fonts: Plus Jakarta Sans 700/800 for headlines, button labels and the brand name (letter-spacing about −0.5 on headlines); Inter 400/500/600 for all other text; digits (code boxes, countdown, phone numbers, amounts) use `fontVariant: ['tabular-nums']`. IBM Plex Sans is removed.
 - Text contrast ≥ 4.5:1; touch targets ≥ 48 dp (`touchTarget`).
 - No animation loops forever except the launch loader. No animation delays input or navigation by more than 300 ms. Screen entrance total < 500 ms, stagger ~60 ms, rise 12 px.
 - Reduced motion (system setting): skip entrances, launch pulse, digit pop and shake; tab indicator and focus glow snap; red borders, tick and haptics still happen.
@@ -41,7 +42,7 @@
 ### Task 1: Foundation — packages, tokens, motion, haptics
 
 **Files:**
-- Modify: `package.json` (via `npx expo install`), `app.json`, `src/theme/tokens.ts`, `app/_layout.tsx` (load `IBMPlexSans_700Bold`, status bar unchanged)
+- Modify: `package.json` (via `npx expo install`; uninstall `@expo-google-fonts/ibm-plex-sans`), `app.json`, `src/theme/tokens.ts`, `app/_layout.tsx` (load the Inter and Plus Jakarta Sans weights below instead of IBM Plex; status bar unchanged)
 - Create: `babel.config.js` only if the installed Reanimated version's docs require it; `jest.setup.js` (Reanimated test setup) and register it in `package.json` `jest.setupFiles`/`setupFilesAfterEach` as Reanimated documents
 - Create: `src/theme/contrast.ts`, `src/theme/motion.ts`, `src/utils/haptics.ts`
 - Test: `src/theme/__tests__/contrast.test.ts`, `src/utils/__tests__/haptics.test.ts`, `src/theme/__tests__/motion.test.tsx`
@@ -49,7 +50,7 @@
 **Interfaces:**
 - Produces:
   - `colors` keeps every existing key with new values — `background:'#120D0A'`, `card:'rgba(255,255,255,0.06)'`, `border:'rgba(255,255,255,0.14)'`, `primary:'#F97316'`, `cta:'#F97316'`, `onCta:'#1C0D02'`, `text:'#FFFFFF'`, `muted:'#B8A89A'`, `error:'#F87171'` — plus new keys `glass`, `glassStrong`, `glassBorder`, `accent`, `accentEnd`, `accentText`, `onAccent`, `success` (values from Global Constraints).
-  - `radius` becomes `{ md: 10, lg: 16, card: 20, pill: 999 }`; `fonts` gains `bold: 'IBMPlexSans_700Bold'`.
+  - `radius` becomes `{ md: 10, lg: 16, card: 20, pill: 999 }`; `fonts` becomes `{ regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', display: 'PlusJakartaSans_800ExtraBold', displayBold: 'PlusJakartaSans_700Bold' }` (keys `regular`/`medium` keep existing call sites working).
   - `contrastRatio(foreground: string, background: string): number` (hex `#RRGGBB` only; WCAG relative luminance).
   - `motion` constants: `{ stagger: 60, rise: 12, enter: 360, quick: 150, shake: 300, successPause: 300 }`; `spring` config object for presses/indicator.
   - `useReduceMotion(): boolean` (wraps Reanimated's `useReducedMotion`).
@@ -57,7 +58,7 @@
 
 - [ ] **Step 1: Install packages**
 
-Run: `npx expo install react-native-reanimated react-native-svg expo-linear-gradient expo-haptics` (add `react-native-worklets` if the resolved Reanimated version lists it as a required peer). Then add any Babel/Jest setup the installed Reanimated docs require.
+Run: `npx expo install react-native-reanimated react-native-svg expo-linear-gradient expo-haptics @expo-google-fonts/inter @expo-google-fonts/plus-jakarta-sans`, then `npm uninstall @expo-google-fonts/ibm-plex-sans` (add `react-native-worklets` if the resolved Reanimated version lists it as a required peer). Then add any Babel/Jest setup the installed Reanimated docs require.
 Expected: install succeeds; `npm test` still shows only the stubbed validation failures.
 
 - [ ] **Step 2: Write the failing tests**
