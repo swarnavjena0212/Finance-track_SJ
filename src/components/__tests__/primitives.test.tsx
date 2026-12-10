@@ -4,7 +4,7 @@ import { Platform, Text } from 'react-native';
 import { useReduceMotion } from '../../theme/motion';
 import { GlassCard } from '../GlassCard';
 import { GlowBackground } from '../GlowBackground';
-import { HeroCoin } from '../HeroCoin';
+import { HeroCoin, chipOffsets } from '../HeroCoin';
 import { Rise, riseEntering } from '../Rise';
 import { motion } from '../../theme/motion';
 
@@ -148,4 +148,19 @@ test('HeroCoin renders with pulse under reduced motion', async () => {
   mockedHook.mockReturnValue(true);
   await render(<HeroCoin pulse />);
   expect(screen.getByTestId('hero-coin', { includeHiddenElements: true })).toBeTruthy();
+});
+
+test('hero chips sit around the coin, outside its central 60%', () => {
+  const size = 120;
+  const chipW = 100;
+  const chipH = 28;
+  const centre = size / 2;
+  const inner = size * 0.3;
+  for (const o of chipOffsets(size) as { top?: number; bottom?: number; left?: number; right?: number }[]) {
+    const left = o.left ?? size - (o.right as number) - chipW;
+    const top = o.top ?? size - (o.bottom as number) - chipH;
+    const dx = Math.max(left - centre, 0, centre - (left + chipW));
+    const dy = Math.max(top - centre, 0, centre - (top + chipH));
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(inner);
+  }
 });

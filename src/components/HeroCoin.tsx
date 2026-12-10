@@ -21,11 +21,24 @@ type Props = { size?: number; showChips?: boolean; pulse?: boolean };
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const chips: { label: string; icon: IconName; style: object }[] = [
-  { label: 'Food ₹240', icon: 'restaurant-outline', style: { top: '4%', left: -8 } },
-  { label: 'Bills ₹999', icon: 'flash-outline', style: { top: '40%', right: -16 } },
-  { label: 'Travel ₹120', icon: 'bus-outline', style: { bottom: '4%', left: 4 } },
+const chips: { label: string; icon: IconName }[] = [
+  { label: 'Food ₹240', icon: 'restaurant-outline' },
+  { label: 'Bills ₹999', icon: 'flash-outline' },
+  { label: 'Travel ₹120', icon: 'bus-outline' },
 ];
+
+/**
+ * Chip offsets relative to the coin's box, scaled by `size`: Food upper left, Bills right,
+ * Travel lower left. Each chip overlaps the coin's rim only slightly and never its centre.
+ * Chips stick out about 0.7 x size on each side, so give the hero that much horizontal room.
+ */
+export function chipOffsets(size: number) {
+  return [
+    { top: size * 0.02, right: size * 0.85 },
+    { top: size * 0.4, left: size * 0.8 },
+    { bottom: size * 0.02, right: size * 0.78 },
+  ];
+}
 
 /** Decorative amber coin with optional floating glass chips. Hidden from screen readers. */
 export function HeroCoin({ size = 160, showChips = false, pulse = false }: Props) {
@@ -33,6 +46,7 @@ export function HeroCoin({ size = 160, showChips = false, pulse = false }: Props
   const fillId = useSvgId('coinFill');
   const rimId = useSvgId('coinRim');
   const phase = useSharedValue(0);
+  const offsets = chipOffsets(size);
 
   useEffect(() => {
     if (pulse && !reduce) {
@@ -90,8 +104,8 @@ export function HeroCoin({ size = 160, showChips = false, pulse = false }: Props
         </Svg>
       </Animated.View>
       {showChips
-        ? chips.map((chip) => (
-            <GlassCard key={chip.label} radiusSize="pill" style={[styles.chip, chip.style]}>
+        ? chips.map((chip, i) => (
+            <GlassCard key={chip.label} radiusSize="pill" style={[styles.chip, offsets[i]]}>
               <Ionicons name={chip.icon} size={14} color={colors.accentText} />
               <Text style={styles.chipText}>{chip.label}</Text>
             </GlassCard>
